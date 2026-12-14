@@ -1,6 +1,6 @@
 // STAGE 2: anti-aircraft gun. First-person twin 40mm against waves of dive bombers, level bombers and strafers.
 import * as THREE from 'three';
-import { makeShip, makePlane, makeAAGun, makeBomb } from '../models.js';
+import { makeShip, makePlane, makeAAGun, makeBomb } from '../models.js?v=3';
 import { bob, segDist, shipHit } from './common.js';
 import { rand, pick, clamp, expo, damp } from '../util.js';
 
