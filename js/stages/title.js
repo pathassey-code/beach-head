@@ -36,9 +36,10 @@ export class TitleScene {
       p.rotateZ(-0.35);
       p.getObjectByName('prop').rotation.z += dt * 60;
     });
-    const a = t * 0.05 + 0.6;
-    G.camera.position.set(Math.sin(a) * 260, 26 + Math.sin(t * 0.13) * 6, cz + Math.cos(a) * 260 - 60);
-    G.camera.lookAt(0, 12, cz - 80);
+    const a = t * 0.035 + 0.88;
+    G.camera.position.set(Math.sin(a) * 210, 14 + Math.sin(t * 0.13) * 4, cz + Math.cos(a) * 210 - 60);
+    const offset = G.camera.aspect > 1.45 ? 54 : 0;
+    G.camera.lookAt(-offset, 12, cz - 70);
     G.env.follow(new THREE.Vector3(0, 0, cz - 80), 200);
   }
   exit() { this.G.scene.remove(this.root); }
