@@ -1,7 +1,7 @@
 // Procedural PBR models: aircraft, warships, tanks, mines, torpedoes, guns, rocks, bunkers, the fortress Kuhn-Lin
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/BufferGeometryUtils.js';
-import { fbm3 } from './util.js?v=1.1.0';
+import { fbm3 } from './util.js?v=3';
 
 const tl = new THREE.TextureLoader();
 const cache = {};
@@ -61,7 +61,9 @@ export function initMaterials() {
   M.enemyTank = std({ color: 0x5d5a4e, roughness: 0.75, metalness: 0.3, normalMap: mpN, normalScale: new THREE.Vector2(0.6, 0.6), roughnessMap: mpA });
   M.rubber = std({ color: 0x1d1c1a, roughness: 0.95, metalness: 0.0 });
   M.camo = std({ map: camoTexture(), roughness: 0.5, metalness: 0.4, normalMap: mpN, normalScale: new THREE.Vector2(0.25, 0.25) });
-  M.glass = std({ color: 0x1b2a33, roughness: 0.05, metalness: 0.95 });
+  M.glass = std({ color: 0x172b32, roughness: 0.18, metalness: 0.55, envMapIntensity: 1.4 });
+  M.rail = std({ color: 0x929e9d, roughness: 0.5, metalness: 0.65 });
+  M.canvas = std({ color: 0xb9ad8a, roughness: 0.96 });
   M.prop = std({ color: 0x141414, roughness: 0.4, metalness: 0.6 });
   M.propDisc = new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide });
   M.concrete = std({ map: tex('chipped_concrete_diff.jpg', 3, true), normalMap: tex('chipped_concrete_nor_gl.jpg', 3), aoMap: tex('chipped_concrete_arm.jpg', 3), color: 0xc9c2b4, roughness: 0.95, metalness: 0 });
@@ -111,6 +113,9 @@ export function makePlane() {
     g.add(mesh(merge([fus, wing, tail, fin]), M.camo));
     const canopy = new THREE.SphereGeometry(0.5, 14, 10); canopy.scale(0.95, 0.85, 2.3); canopy.translate(0, 0.62, 0.7);
     g.add(mesh(canopy, M.glass));
+    const canopyFrame=[]; for(const z of [-.04,.72,1.44]){const frame=new THREE.TorusGeometry(.44,.028,5,20,Math.PI);frame.translate(0,.63,z);canopyFrame.push(frame);}
+    for(const side of [-1,1]){for(let j=0;j<5;j++)canopyFrame.push(box(.22,.035,.15,side*(2.5+j*.48),-.125,.92-j*.085));}
+    g.add(mesh(merge(canopyFrame),M.darkMetal,false));
     const cowl = cyl(0.9, 0.86, 1.0, 18, 0, 0, 3.9, 'z');
     const gear = merge([box(0.15, 0.9, 0.2, 1.6, -0.75, 1.2), box(0.15, 0.9, 0.2, -1.6, -0.75, 1.2)]);
     g.add(mesh(merge([cowl, gear]), M.darkMetal));
@@ -162,6 +167,17 @@ function extrudeUp(shape, h, y0) {
   g.translate(0, y0, 0);
   return g;
 }
+function taperedHull(L,B,layers){
+  const outline=hullShape(L,B).getPoints(18);
+  if(outline[0].distanceTo(outline[outline.length-1])<.001)outline.pop();
+  const pos=[],uv=[],idx=[],n=outline.length;
+  for(let j=0;j<layers.length;j++){
+    const [y,beam,length]=layers[j];
+    for(let i=0;i<=n;i++){const p=outline[i%n];pos.push(p.x*beam,y,p.y*length);uv.push(i/n*8,j/(layers.length-1));}
+  }
+  for(let j=0;j<layers.length-1;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;idx.push(a,b,d,a,d,c);}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();return geo;
+}
 function turretGeo(z, y, scale = 1, twin = true, dir = 1) {
   const s = scale, parts = [cyl(2.4 * s, 2.6 * s, 1.0 * s, 16, 0, y + 0.5 * s, z), box(4.2 * s, 2.2 * s, 5.2 * s, 0, y + 1.9 * s, z)];
   const off = twin ? [-0.7 * s, 0.7 * s] : [0];
@@ -173,11 +189,11 @@ function buildShip(type, enemy) {
   const T = { destroyer: { L: 100, B: 11, F: 5.5, D: 4 }, cruiser: { L: 150, B: 16, F: 7, D: 5.5 }, transport: { L: 85, B: 15, F: 6, D: 4 }, cruiserNoFwd: { L: 150, B: 16, F: 7, D: 5.5 } }[type];
   const { L, B, F, D: draft } = T;
   const greyMat = enemy ? M.enemyGrey : M.shipGrey;
-  const hull = extrudeUp(hullShape(L, B), F + draft, -draft);
-  const boot = extrudeUp(hullShape(L, B, 1.012), draft + 0.7, -draft);
+  const hull = taperedHull(L,B,[[-draft,.60,.90],[-draft*.35,.87,.96],[.72,.99,1],[F,1,1]]);
+  const boot = taperedHull(L,B,[[-draft,.605,.902],[-draft*.35,.875,.962],[.70,1.005,1.002]]);
   g.add(mesh(hull, greyMat));
   g.add(mesh(boot, M.redHull, false));
-  const deck = new THREE.ShapeGeometry(hullShape(L, B, 0.97), 10); deck.rotateX(-Math.PI / 2); deck.rotateY(Math.PI); deck.translate(0, F + 0.05, 0);
+  const deck = new THREE.ShapeGeometry(hullShape(L, B, 1.0), 18); deck.rotateX(-Math.PI / 2); deck.rotateY(Math.PI); deck.translate(0, F + 0.05, 0);
   g.add(mesh(deck, M.deck, false));
   const grey = [], dark = [];
   const f = F;
@@ -198,8 +214,42 @@ function buildShip(type, enemy) {
     dark.push(...turretGeo(-L * 0.32, f, cr ? 1.3 : 1, cr, -1));
     for (let i = 0; i < 4; i++) dark.push(cyl(0.9, 0.9, 1.2, 10, (i % 2 ? 1 : -1) * B * 0.33, f + 0.6, -L * 0.05 - i * 6));
   }
+  // Baked detail meshes keep the fleet to a handful of draw calls per hull.
+  const rail = [], glass = [], equipment = [], canvas = [];
+  for (const side of [-1,1]) {
+    const x = side*B*0.43;
+    for (let z = -L*.39; z <= L*.23; z+=3.8) {
+      rail.push(cyl(.065,.065,1.05,5,x,f+.58,z));
+      rail.push(box(.10,.10,3.8,x,f+1.05,z+1.8));
+      rail.push(box(.07,.07,3.8,x,f+.55,z+1.8));
+    }
+    for (let z=-L*.38; z<L*.32; z+=4.5) {
+      equipment.push(cyl(.27,.27,.12,8,side*B*.496,f*.62,z,'x'));
+    }
+    for(let i=0;i<2;i++){
+      const z=-L*.20+i*L*.12;
+      canvas.push(box(1.05,.48,4.0,side*B*.34,f+1.4,z));
+      equipment.push(box(.18,1.0,4.4,side*B*.40,f+.65,z));
+    }
+    for (let j=0;j<4;j++) equipment.push(box(.3,.26,.7,side*B*.28,f+.21,-L*.4+j*2));
+  }
+  if(type === 'transport') {
+    for(let j=0;j<5;j++) glass.push(box(.7,.7,.12,(j-2)*1.0,f+9.4,-L*.33+10.05));
+    for(let j=0;j<4;j++) equipment.push(box(B*.62,.18,4,0,f+1.65,L*.25-j*9));
+  } else {
+    for(let j=0;j<5;j++) glass.push(box(B*.072,.72,.11,(j-2)*B*.09,f+7.6,L*.165+.1));
+    for(const side of [-1,1]) for(let j=0;j<3;j++) glass.push(box(.11,.68,1.1,side*B*.225,f+7.6,L*.13+(j-1)*1.35));
+    const radarY=f+26;
+    equipment.push(box(4,.25,.25,0,radarY,L*.07),box(.12,1.4,.15,0,radarY-.7,L*.07));
+    for(let j=0;j<5;j++) rail.push(box(.09,.8,.09,(j-2)*.7,radarY+.32,L*.07));
+    rail.push(box(3.2,.09,.09,0,radarY+.71,L*.07));
+    for(const side of [-1,1]) equipment.push(box(1.3,1.0,2.4,side*B*.31,f+.6,L*.38));
+  }
   g.add(mesh(merge(grey), greyMat));
-  g.add(mesh(merge(dark), M.gunMetal));
+  g.add(mesh(merge(dark.concat(equipment)), M.gunMetal));
+  g.add(mesh(merge(rail), M.rail, false));
+  g.add(mesh(merge(glass), M.glass, false));
+  g.add(mesh(merge(canvas), M.canvas, false));
   g.userData = { L, B, F, draft };
   return g;
 }
@@ -262,6 +312,7 @@ export function makeTank(enemy = false) {
     const tracks = [];
     for (const s of [-1, 1]) {
       tracks.push(box(0.75, 1.0, 6.6, s * 1.75, 0.62, 0));
+      for(let j=0;j<21;j++) { const z=-3.13+j*.31; tracks.push(box(.84,.095,.13,s*1.75,1.15,z),box(.84,.095,.13,s*1.75,.10,z),box(.07,.65,.13,s*2.15,.62,z)); }
     }
     g.add(mesh(merge(tracks), M.rubber));
     const wheels = [];
@@ -356,19 +407,22 @@ export function makeFortress() {
   const main = [box(64, 20, 30, 0, 10, 0), box(54, 6, 24, 0, 23, 2), box(70, 3, 34, 0, 1.5, 0)];
   const towers = [cyl(9, 10.5, 30, 10, -40, 15, 2), cyl(9, 10.5, 30, 10, 40, 15, 2), cyl(10, 9, 3, 10, -40, 31.5, 2), cyl(10, 9, 3, 10, 40, 31.5, 2)];
   const walls = [box(60, 11, 5, -78, 5.5, 8), box(60, 11, 5, 78, 5.5, 8), box(14, 14, 14, -110, 7, 8), box(14, 14, 14, 110, 7, 8)];
-  g.add(mesh(merge([...main, ...towers, ...walls]), M.concrete));
+  const core=mesh(merge(main),M.concrete);core.name='fort-core';g.add(core);
+  for(const [name,parts] of [['tower-left',[towers[0],towers[2]]],['tower-right',[towers[1],towers[3]]],['wall-left',[walls[0],walls[2]]],['wall-right',[walls[1],walls[3]]]]){
+    const part=mesh(merge(parts),M.concrete);part.name=name;g.add(part);
+  }
   const slits = [];
   for (let i = -3; i <= 3; i++) slits.push(box(5, 1.4, 0.6, i * 8.5, 13, -15.1));
   for (const x of [-40, 40]) for (let a = 0; a < 3; a++) slits.push(box(3.5, 1.2, 0.6, x + (a - 1) * 4.5, 22, -8.2));
   slits.push(box(18, 8, 0.6, 0, 4.5, -15.1));
-  g.add(mesh(merge(slits), M.slit, false));
+  const ports=mesh(merge(slits),M.slit,false);ports.name='fort-ports';g.add(ports);
   const casemate = new THREE.Group(); casemate.position.set(0, 26, -4); casemate.name = 'casemate';
   casemate.add(mesh(merge([box(16, 6, 14, 0, 3, 0), cyl(7.5, 8, 2, 16, 0, 0.5, 0)]), M.concrete));
   const bigGun = mesh(merge([cyl(0.9, 1.25, 20, 14, 0, 3, -16, 'z'), cyl(1.4, 1.4, 1.2, 14, 0, 3, -26, 'z')]), M.gunMetal);
   bigGun.name = 'bigGun'; casemate.add(bigGun);
   g.add(casemate);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(26, 6.5), M.sign); sign.position.set(0, 18.2, -15.15); sign.rotation.y = Math.PI; g.add(sign);
-  const pole = mesh(cyl(0.2, 0.25, 16, 6, 40, 41, 2), M.darkMetal); g.add(pole);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(26, 6.5), M.sign); sign.name='fort-sign'; sign.position.set(0, 18.2, -15.15); sign.rotation.y = Math.PI; g.add(sign);
+  const pole = mesh(cyl(0.2, 0.25, 16, 6, 40, 41, 2), M.darkMetal); pole.name='flagpole'; g.add(pole);
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(7, 4.5, 10, 4), M.flag); flag.position.set(43.6, 46.5, 2); flag.name = 'flag'; g.add(flag);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
