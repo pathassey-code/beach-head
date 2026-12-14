@@ -9,7 +9,7 @@ import { Fx } from './fx.js?v=3';
 import { Sfx } from './audio.js?v=3';
 import { Input } from './input.js';
 import { initMaterials } from './models.js?v=3';
-import { TitleScene } from './stages/title.js';
+import { TitleScene } from './stages/title.js?v=3';
 import { PassageStage } from './stages/passage.js?v=3';
 import { AAStage } from './stages/aa.js?v=3';
 import { NavalStage } from './stages/naval.js?v=3';
