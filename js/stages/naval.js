@@ -1,6 +1,6 @@
 // STAGE 3: surface action. Range the main battery onto the enemy fleet before their salvos find you.
 import * as THREE from 'three';
-import { makeShip, makeBigTurret } from '../models.js';
+import { makeShip, makeBigTurret } from '../models.js?v=3';
 import { bob, shipHit } from './common.js';
 import { rand, pick, clamp, expo, damp } from '../util.js';
 
