@@ -1,6 +1,6 @@
 // STAGE 4: the landing. Drive your tank up the beach, knock out pillboxes and armour, and destroy the fortress Kuhn-Lin.
 import * as THREE from 'three';
-import { makeTank, makeShip, makePillbox, makeFortress, hedgehogGeo, makeRockGeo, M } from '../models.js';
+import { makeTank, makeShip, makePillbox, makeFortress, hedgehogGeo, makeRockGeo, M } from '../models.js?v=3';
 import { rand, clamp, damp, smoothstep, fbm2, pick } from '../util.js';
 
 const FZ = 780; // fortress z
