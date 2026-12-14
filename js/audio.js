@@ -36,7 +36,7 @@ export class Sfx {
   setMusicMuted(off) {
     this.musicMuted = off;
     try { localStorage.setItem('bh_music_off', off ? '1' : '0'); } catch (_) {}
-    if (this.musicBus) this.musicBus.gain.setTargetAtTime(off ? 0 : .38, this.ctx.currentTime,.08);
+    if (this.musicBus) this.musicBus.gain.setTargetAtTime(off || this.scoreMode==='silent' ? 0 : .38, this.ctx.currentTime,.08);
   }
   scoreVoice(midi, time, duration, level, kind='strings') {
     const c=this.ctx, gain=c.createGain(), filter=c.createBiquadFilter(), f=440*2**((midi-69)/12);
