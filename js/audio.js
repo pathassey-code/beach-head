@@ -4,6 +4,8 @@ export class Sfx {
     this.ctx = null;
     try { this.muted = localStorage.getItem('bh_muted') === '1'; } catch (_) { this.muted = false; }
     this.engines = {};
+    try { this.musicMuted = localStorage.getItem('bh_music_off') === '1'; } catch (_) { this.musicMuted = false; }
+    this.scoreMode = ''; this.scoreStep = 0; this.scoreNext = 0;
   }
   unlock() {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -30,6 +32,52 @@ export class Sfx {
   setMuted(m) {
     this.muted = m; try { localStorage.setItem('bh_muted', m ? '1' : '0'); } catch (_) {}
     if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.85, this.ctx.currentTime, 0.05);
+  }
+  setMusicMuted(off) {
+    this.musicMuted = off;
+    try { localStorage.setItem('bh_music_off', off ? '1' : '0'); } catch (_) {}
+    if (this.musicBus) this.musicBus.gain.setTargetAtTime(off ? 0 : .38, this.ctx.currentTime,.08);
+  }
+  scoreVoice(midi, time, duration, level, kind='strings') {
+    const c=this.ctx, gain=c.createGain(), filter=c.createBiquadFilter(), f=440*2**((midi-69)/12);
+    filter.type='lowpass'; filter.frequency.value=kind==='brass'?1050:kind==='pulse'?500:1800; filter.Q.value=.5;
+    const a=c.createOscillator(), b=c.createOscillator();
+    a.type=kind==='pulse'?'sine':'triangle'; b.type=kind==='brass'?'sawtooth':'triangle';
+    a.frequency.value=f; b.frequency.value=f; b.detune.value=kind==='pulse'?0:7;
+    gain.gain.setValueAtTime(.0001,time);
+    gain.gain.linearRampToValueAtTime(level,time+Math.min(.20,duration*.3));
+    gain.gain.setValueAtTime(level*.68,time+duration*.75);
+    gain.gain.exponentialRampToValueAtTime(.0001,time+duration+.17);
+    a.connect(filter); b.connect(filter); filter.connect(gain); gain.connect(this.musicBus);
+    a.start(time); b.start(time); a.stop(time+duration+.20); b.stop(time+duration+.20);
+    a.onended=()=>{a.disconnect();b.disconnect();filter.disconnect();gain.disconnect();};
+  }
+  scoreDrum(time, accent) {
+    const c=this.ctx, osc=c.createOscillator(), g=c.createGain();
+    osc.frequency.setValueAtTime(accent?112:74,time);osc.frequency.exponentialRampToValueAtTime(38,time+.22);
+    g.gain.setValueAtTime(accent?.23:.12,time);g.gain.exponentialRampToValueAtTime(.0001,time+.32);
+    osc.connect(g);g.connect(this.musicBus);osc.start(time);osc.stop(time+.35);osc.onended=()=>{osc.disconnect();g.disconnect();};
+  }
+  // Original adaptive minor-key orchestral-style score, generated in WebAudio.
+  updateScore(mode,stage) {
+    if(!this.ok)return;
+    const c=this.ctx;
+    if(!this.musicBus){this.musicBus=c.createGain();this.musicBus.gain.value=0;this.musicBus.connect(this.master);}
+    const active=mode==='play'||mode==='title'||mode==='card';
+    const key=active?mode+':'+stage:'silent';
+    if(key!==this.scoreMode){this.scoreMode=key;this.scoreStep=0;this.scoreNext=c.currentTime+.06;this.musicBus.gain.setTargetAtTime(active&&!this.musicMuted?.38:0,c.currentTime,.09);}
+    if(!active||this.musicMuted){this.scoreNext=c.currentTime+.08;return;}
+    if(this.scoreNext<c.currentTime)this.scoreNext=c.currentTime+.04;
+    const beat=60/(mode==='play'?[96,124,108,116][stage]:76), step=beat/2;
+    const progression=[[38,50,53,57],[34,46,50,53],[41,53,57,60],[36,48,52,55]];
+    const motif=[62,65,69,67,65,62,60,57,58,62,65,69,67,65,64,60];
+    while(this.scoreNext<c.currentTime+.16){
+      const i=this.scoreStep++, s=i%8, chord=progression[Math.floor(i/8)%4], t=this.scoreNext;
+      if(s===0){this.scoreVoice(chord[0],t,beat*3.8,.12,'pulse');for(let j=1;j<4;j++)this.scoreVoice(chord[j],t,beat*3.6,.035,'strings');}
+      if(mode==='play'){this.scoreVoice(chord[1+(s%3)],t,step*.82,.046,'strings');if(s===0||s===3||s===4||s===6)this.scoreDrum(t,s===0||s===4);}
+      if(s%2===0)this.scoreVoice(motif[(Math.floor(i/2))%motif.length],t,beat*.82,.053,mode==='play'?'brass':'strings');
+      this.scoreNext+=step;
+    }
   }
   _out(node, pan) {
     const c = this.ctx;
