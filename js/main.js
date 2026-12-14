@@ -5,15 +5,15 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Env } from './env.js';
-import { Fx } from './fx.js';
-import { Sfx } from './audio.js';
+import { Fx } from './fx.js?v=3';
+import { Sfx } from './audio.js?v=3';
 import { Input } from './input.js';
-import { initMaterials } from './models.js';
-import { TitleScene } from './stages/title.js';
-import { PassageStage } from './stages/passage.js';
-import { AAStage } from './stages/aa.js';
-import { NavalStage } from './stages/naval.js';
-import { BeachStage } from './stages/beach.js';
+import { initMaterials } from './models.js?v=3';
+import { TitleScene } from './stages/title.js?v=3';
+import { PassageStage } from './stages/passage.js?v=3';
+import { AAStage } from './stages/aa.js?v=3';
+import { NavalStage } from './stages/naval.js?v=3';
+import { BeachStage } from './stages/beach.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -262,6 +262,9 @@ const soundLabel = () => { $('soundBtn').textContent = G.audio.muted ? 'SOUND OF
 for (const id of ['soundBtn', 'soundBtn2']) $(id).addEventListener('pointerup', (e) => { e.stopPropagation(); G.audio.unlock(); G.audio.setMuted(!G.audio.muted); soundLabel(); });
 $('soundBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
 soundLabel();
+const musicLabel = () => { for(const id of ['musicBtn','musicBtn2']) $(id).textContent = G.audio.musicMuted ? 'MUSIC OFF' : 'MUSIC ON'; };
+for(const id of ['musicBtn','musicBtn2']) { $(id).addEventListener('pointerdown', e=>e.stopPropagation()); $(id).addEventListener('pointerup', e=>{e.stopPropagation(); G.audio.unlock(); G.audio.setMusicMuted(!G.audio.musicMuted); musicLabel();}); }
+musicLabel();
 document.querySelectorAll('#stageSelect button').forEach((b) => {
   b.addEventListener('pointerdown', (e) => e.stopPropagation());
   b.addEventListener('pointerup', (e) => { e.stopPropagation(); if (G.mode !== 'title') return; G.audio.unlock(); startGame(+b.dataset.s, true); });
@@ -287,6 +290,7 @@ function frame() {
   const stage = String(G.state.stageIdx + 1); if(document.body.dataset.stage !== stage) document.body.dataset.stage = stage;
   perfSample(raw);
   G.input.poll();
+  G.audio.updateScore(G.mode,G.state.stageIdx);
   if (G.mode !== 'paused') {
     G.time += dt;
     if (current) current.update(dt);

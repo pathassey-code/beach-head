@@ -1,6 +1,6 @@
 // STAGE 3: surface action. Range the main battery onto the enemy fleet before their salvos find you.
 import * as THREE from 'three';
-import { makeShip, makeBigTurret } from '../models.js';
+import { makeShip, makeBigTurret } from '../models.js?v=3';
 import { bob, shipHit } from './common.js';
 import { rand, pick, clamp, expo, damp } from '../util.js';
 
@@ -96,9 +96,9 @@ export class NavalStage {
     const G = this.G, inp = G.input, t = G.time;
     if (G.playing) {
       this.reinforcements = this.reinforcements.filter(delay => { if(delay-dt <= 0) { this.spawnEnemy(); return false; } return true; }).map(delay=>delay-dt);
-      this.yaw += expo(inp.stick.x, 1.8) * (this.zoom ? 0.12 : 0.35) * dt;
+      this.yaw -= expo(inp.stick.x, 1.8) * (this.zoom ? 0.12 : 0.35) * dt;
       this.elev += expo(inp.stick.y, 1.8) * (this.zoom ? 0.02 : 0.05) * dt;
-      const a = inp.consumeAim(); this.yaw += a.x * (this.zoom ? 0.0005 : 0.0015); this.elev -= a.y * 0.0004;
+      const a = inp.consumeAim(); this.yaw -= a.x * (this.zoom ? 0.0005 : 0.0015); this.elev -= a.y * 0.0004;
       if (inp.altPressed) this.zoom = !this.zoom;
     }
     this.yaw = clamp(this.yaw, -0.9, 0.9); this.elev = clamp(this.elev, 0.012, 0.3);
