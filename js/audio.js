@@ -2,7 +2,7 @@
 export class Sfx {
   constructor() {
     this.ctx = null;
-    this.muted = localStorage.getItem('bh_muted') === '1';
+    try { this.muted = localStorage.getItem('bh_muted') === '1'; } catch (_) { this.muted = false; }
     this.engines = {};
   }
   unlock() {
@@ -28,7 +28,7 @@ export class Sfx {
   }
   get ok() { return !!this.ctx && this.ctx.state === 'running'; }
   setMuted(m) {
-    this.muted = m; localStorage.setItem('bh_muted', m ? '1' : '0');
+    this.muted = m; try { localStorage.setItem('bh_muted', m ? '1' : '0'); } catch (_) {}
     if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.85, this.ctx.currentTime, 0.05);
   }
   _out(node, pan) {
