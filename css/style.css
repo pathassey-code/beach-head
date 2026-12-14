@@ -144,3 +144,8 @@ body.damage #vignette { animation:damage-flash .85s ease-out; }
  .panel .tap { margin-top:10px; }
 }
 @media (prefers-reduced-motion:reduce) { .blink,body.damage #vignette { animation:none; } }
+
+.audioOptions{position:absolute;top:calc(10px + var(--sat));right:calc(10px + var(--sar));display:flex;gap:6px;z-index:2}
+.audioOptions button{font:700 10px -apple-system,sans-serif;letter-spacing:.08em;padding:9px 10px;border:1px solid #aebcbc66;border-radius:4px;background:#0b1c23da;color:#e3e7e2;cursor:pointer}
+.buildTag{position:absolute;right:calc(14px + var(--sar));bottom:calc(12px + var(--sab));color:#d7c6a5;font-size:9px;letter-spacing:.14em}
+@media(max-height:430px){.audioOptions button{font-size:9px;padding:7px}.buildTag{bottom:calc(28px + var(--sab));}}
