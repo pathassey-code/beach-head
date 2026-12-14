@@ -250,8 +250,8 @@ function pause(on) {
 }
 $('pauseBtn').addEventListener('pointerup', (e) => { e.stopPropagation(); pause(true); });
 $('pauseBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
-$('resumeBtn').addEventListener('click', () => pause(false));
-$('quitBtn').addEventListener('click', () => { show('pause', false); fade(goTitle); });
+$('resumeBtn').addEventListener('pointerup', () => pause(false));
+$('quitBtn').addEventListener('pointerup', () => { if (G.mode !== 'paused') return; G.mode = 'title-pending'; show('pause', false); fade(goTitle); });
 const soundLabel = () => { $('soundBtn').textContent = G.audio.muted ? 'SOUND OFF' : 'SOUND ON'; $('soundBtn2').textContent = G.audio.muted ? 'SOUND: OFF' : 'SOUND: ON'; };
 for (const id of ['soundBtn', 'soundBtn2']) $(id).addEventListener('pointerup', (e) => { e.stopPropagation(); G.audio.unlock(); G.audio.setMuted(!G.audio.muted); soundLabel(); });
 $('soundBtn').addEventListener('pointerdown', (e) => e.stopPropagation());

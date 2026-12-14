@@ -1,0 +1,10 @@
+import { launch, sleep } from './lib.mjs';
+const base = process.argv[2] || 'https://pathassey-code.github.io/beach-head/';
+const { browser, page, errors } = await launch(true);
+await page.goto(base + '?q=low&stage=2&go&fast');
+await sleep(15000);
+const info = await page.evaluate(() => ({ mode: window.__bh && window.__bh.mode, stage: window.__bh && window.__bh.current && window.__bh.current.constructor.name, planes: window.__bh.current.planes.length }));
+await page.screenshot({ path: 'screens/live-check.png' });
+console.log(JSON.stringify(info));
+console.log(errors.join('\n') || 'no errors');
+await browser.close();

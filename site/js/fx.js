@@ -179,7 +179,7 @@ export class Fx {
     for (let i = 0; i < 9; i++) {
       const v = rand(0.05, 0.12);
       this.smoke.emit({ x: p.x + rand(-1.5, 1.5), y: p.y + rand(-1.5, 1.5), z: p.z + rand(-1.5, 1.5), vx: rand(-5, 5), vy: rand(-5, 5), vz: rand(-5, 5), drag: 1.6,
-        life: rand(3, 5), s0: 3, s1: rand(10, 15), c0: [v, v, v, 0.9], c1: [v + 0.2, v + 0.2, v + 0.2, 0] });
+        life: rand(3.5, 6), s0: 5, s1: rand(16, 24), c0: [v, v, v, 0.92], c1: [v + 0.2, v + 0.2, v + 0.2, 0] });
     }
   }
   splash(p, s = 1) {
