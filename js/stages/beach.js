@@ -59,6 +59,35 @@ export class BeachStage {
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.computeVertexNormals();
     this.terrain = new THREE.Mesh(geo, M.sand); this.terrain.receiveShadow = true; this.root.add(this.terrain);
+    // Coastal scrub and scattered shingle: instancing preserves the mobile draw-call budget.
+    const grassGeo = new THREE.BufferGeometry();
+    const blades = [];
+    for(let i=0;i<7;i++){
+      const a=i*2.399963, x=Math.cos(a)*.24, z=Math.sin(a)*.24;
+      const h=.55+((i*37)%11)*.047, w=.085;
+      blades.push(x-w*Math.cos(a),0,z-w*Math.sin(a), x+w*Math.cos(a),0,z+w*Math.sin(a), x+.24*Math.cos(a),h,z+.24*Math.sin(a));
+    }
+    grassGeo.setAttribute('position',new THREE.Float32BufferAttribute(blades,3));
+    grassGeo.computeVertexNormals();
+    const grassMat = new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide});
+    const grassMesh = new THREE.InstancedMesh(grassGeo,grassMat,1250);
+    const grassColor = new THREE.Color();
+    for(let i=0;i<1250;i++){
+      const z=rand(110,730), x=rand(-155,155), h=heightAt(x,z);
+      const clump=rand(.55,1.8);
+      _e.set(0,rand(0,Math.PI*2),0); _q.setFromEuler(_e);
+      _m.compose(_v.set(x,h-.05,z),_q,_s.set(clump,clump*rand(.7,1.3),clump));
+      grassMesh.setMatrixAt(i,_m);
+      grassColor.setHSL(rand(.12,.20),rand(.18,.37),rand(.23,.44)); grassMesh.setColorAt(i,grassColor);
+    }
+    grassMesh.computeBoundingSphere(); this.root.add(grassMesh);
+    const gravel = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.5,0),M.rock,420);
+    for(let i=0;i<420;i++){
+      const z=rand(0,700), x=rand(-165,165), scale=rand(.25,1.3);
+      _e.set(rand(-.3,.3),rand(0,6.28),rand(-.3,.3)); _q.setFromEuler(_e);
+      _m.compose(_v.set(x,heightAt(x,z)-.06,z),_q,_s.set(scale,scale*.45,scale*.8)); gravel.setMatrixAt(i,_m);
+    }
+    gravel.computeBoundingSphere(); gravel.receiveShadow=true; this.root.add(gravel);
     // landing craft at the waterline
     this.lcs = [];
     for (const x of [-70, 0, 70]) { const s = makeShip('transport'); s.scale.setScalar(0.55); s.position.set(x + rand(-10, 10), -0.3, -28); s.rotation.y = rand(-0.1, 0.1); this.root.add(s); this.lcs.push(s); }
