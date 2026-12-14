@@ -197,8 +197,8 @@ export class AAStage {
     const G = this.G, inp = G.input;
     // aim
     const ex = expo(inp.stick.x, 1.6), ey = expo(inp.stick.y, 1.6);
-    this.yaw += ex * 1.5 * dt; this.pitch += ey * 1.1 * dt;
-    const a = inp.consumeAim(); this.yaw += a.x * 0.0022; this.pitch -= a.y * 0.0022;
+    this.yaw -= ex * 1.5 * dt; this.pitch += ey * 1.1 * dt;
+    const a = inp.consumeAim(); this.yaw -= a.x * 0.0022; this.pitch -= a.y * 0.0022;
     if (G.params.has('auto') && G.playing) this.autopilot(dt);
     this.yaw = clamp(this.yaw, -1.5, 1.5); this.pitch = clamp(this.pitch, -0.02, 1.35);
     this.updateCamera(dt);
