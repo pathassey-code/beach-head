@@ -1,7 +1,7 @@
 // STAGE 4: the landing. Drive your tank up the beach, knock out pillboxes and armour, and destroy the fortress Kuhn-Lin.
 import * as THREE from 'three';
-import { makeTank, makeShip, makePillbox, makeFortress, hedgehogGeo, makeRockGeo, M } from '../models.js?v=1.1.0';
-import { rand, clamp, damp, smoothstep, fbm2, pick } from '../util.js?v=1.1.0';
+import { makeTank, makeShip, makePillbox, makeFortress, hedgehogGeo, makeRockGeo, M } from '../models.js?v=3';
+import { rand, clamp, damp, smoothstep, fbm2, pick } from '../util.js?v=3';
 
 const FZ = 780; // fortress z
 const FY = 37.5; // fortress base height
@@ -59,6 +59,35 @@ export class BeachStage {
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.computeVertexNormals();
     this.terrain = new THREE.Mesh(geo, M.sand); this.terrain.receiveShadow = true; this.root.add(this.terrain);
+    // Coastal scrub and scattered shingle: instancing preserves the mobile draw-call budget.
+    const grassGeo = new THREE.BufferGeometry();
+    const blades = [];
+    for(let i=0;i<7;i++){
+      const a=i*2.399963, x=Math.cos(a)*.24, z=Math.sin(a)*.24;
+      const h=.55+((i*37)%11)*.047, w=.085;
+      blades.push(x-w*Math.cos(a),0,z-w*Math.sin(a), x+w*Math.cos(a),0,z+w*Math.sin(a), x+.24*Math.cos(a),h,z+.24*Math.sin(a));
+    }
+    grassGeo.setAttribute('position',new THREE.Float32BufferAttribute(blades,3));
+    grassGeo.computeVertexNormals();
+    const grassMat = new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide});
+    const grassMesh = new THREE.InstancedMesh(grassGeo,grassMat,1250);
+    const grassColor = new THREE.Color();
+    for(let i=0;i<1250;i++){
+      const z=rand(110,730), x=rand(-155,155), h=heightAt(x,z);
+      const clump=rand(.55,1.8);
+      _e.set(0,rand(0,Math.PI*2),0); _q.setFromEuler(_e);
+      _m.compose(_v.set(x,h-.05,z),_q,_s.set(clump,clump*rand(.7,1.3),clump));
+      grassMesh.setMatrixAt(i,_m);
+      grassColor.setHSL(rand(.12,.20),rand(.18,.37),rand(.23,.44)); grassMesh.setColorAt(i,grassColor);
+    }
+    grassMesh.computeBoundingSphere(); this.root.add(grassMesh);
+    const gravel = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.5,0),M.rock,420);
+    for(let i=0;i<420;i++){
+      const z=rand(0,700), x=rand(-165,165), scale=rand(.25,1.3);
+      _e.set(rand(-.3,.3),rand(0,6.28),rand(-.3,.3)); _q.setFromEuler(_e);
+      _m.compose(_v.set(x,heightAt(x,z)-.06,z),_q,_s.set(scale,scale*.45,scale*.8)); gravel.setMatrixAt(i,_m);
+    }
+    gravel.computeBoundingSphere(); gravel.receiveShadow=true; this.root.add(gravel);
     // landing craft at the waterline
     this.lcs = [];
     for (const x of [-70, 0, 70]) { const s = makeShip('transport'); s.scale.setScalar(0.55); s.position.set(x + rand(-10, 10), -0.3, -28); s.rotation.y = rand(-0.1, 0.1); this.root.add(s); this.lcs.push(s); }
@@ -72,9 +101,9 @@ export class BeachStage {
       if (Math.abs(x) < 8 && z < 60) continue;
       const y = heightAt(x, z);
       _e.set(0, rand(0, 6), 0); _q.setFromEuler(_e); _m.compose(_v.set(x, y, z), _q, _s.set(1.3, 1.3, 1.3)); hh.setMatrixAt(k++, _m);
-      this.traps.push({ x, z, r: 2.6 });
+      this.traps.push({ x, z, r: 2.6, index:k-1, alive:true });
     }
-    hh.count = k; hh.castShadow = true; hh.receiveShadow = true; this.root.add(hh);
+    this.trapMesh=hh; hh.count = k; hh.castShadow = true; hh.receiveShadow = true; this.root.add(hh);
     // boulders on the flanks
     const rg = makeRockGeo(5.5, 2), rocks = new THREE.InstancedMesh(rg, M.rock, 40);
     for (let i = 0; i < 40; i++) {
@@ -134,14 +163,26 @@ export class BeachStage {
     }
     return best;
   }
+  destroyTrap(tr) {
+    if(!tr.alive)return; tr.alive=false;
+    const G=this.G,p=new THREE.Vector3(tr.x,heightAt(tr.x,tr.z)+.6,tr.z);
+    this.trapMesh.setMatrixAt(tr.index,new THREE.Matrix4().makeScale(0,0,0));this.trapMesh.instanceMatrix.needsUpdate=true;
+    G.fx.explosion(p,1.4);G.fx.scatterRubble(p,.55,4);G.audio.explosion(.42);G.addScore(40,p);
+  }
+  breakFortPart(name,x,z,s=3){
+    const G=this.G,m=this.fort.getObjectByName(name);if(!m||!m.visible)return;
+    m.visible=false;const p=new THREE.Vector3(x,heightAt(x,z)+3,z);
+    G.fx.explosion(p,s);G.fx.scatterRubble(p,s,14);
+  }
   damageTarget(t, at) {
     const G = this.G;
     t.hp--;
+    if(t.kind==='fort'){const f=t.hp/t.max;if(f<=.76)this.breakFortPart('wall-left',-78,FZ+8);if(f<=.58)this.breakFortPart('wall-right',78,FZ+8);if(f<=.40)this.breakFortPart('tower-left',-40,FZ+2);if(f<=.22){this.breakFortPart('tower-right',40,FZ+2);this.fort.getObjectByName('flag').visible=false;this.fort.getObjectByName('flagpole').visible=false;}}
     G.fx.explosion(at, t.kind === 'fort' ? 2.6 : 1.6, { dark: 0.15 });
     G.audio.explosion(0.8);
     if (t.hp > 0) { G.addScore(t.kind === 'fort' ? 50 : 25, at); return; }
     t.alive = false; this.kills++;
-    if (t.kind === 'pillbox') { G.addScore(300, at); G.fx.explosion(t.pos, 3); t.m.scale.set(1, 0.45, 1); t.m.rotation.z = 0.2; t.burn = 6; }
+    if (t.kind === 'pillbox') { G.addScore(300, at); G.fx.explosion(t.pos, 3); t.m.scale.set(1, 0.25, 1); t.m.rotation.z = 0.2; t.burn = 6; G.fx.scatterRubble(t.pos,1.9,14); }
     else if (t.kind === 'tank') { G.addScore(400, at); G.fx.explosion(t.pos, 2.5); t.m.userData.turret.rotation.z = 0.6; t.m.userData.turret.position.y += 0.6; t.burn = 8; }
     else if (t.kind === 'fort') this.destroyFortress();
   }
@@ -153,10 +194,12 @@ export class BeachStage {
     G.audio.engineStop('tank');
     let n = 0;
     const boom = () => {
+      if(G.current!==this)return;
       n++;
       _v.set(rand(-60, 60), FY + rand(0, 25), FZ + rand(-20, 15));
       G.fx.explosion(_v, rand(3, 6)); G.fx.debrisBurst(_v, 12, 3); G.audio.explosion(1); G.shake(0.6);
-      if (n === 6) { this.fort.getObjectByName('casemate').rotation.set(0.4, 0.3, 0.5); this.fort.getObjectByName('casemate').position.y -= 6; }
+      if(n===6){this.fort.getObjectByName('casemate').rotation.set(.4,.3,.5);this.fort.getObjectByName('casemate').position.y-=6;}
+      if(n===10){this.breakFortPart('fort-core',0,FZ,5);this.fort.getObjectByName('fort-ports').visible=false;this.fort.getObjectByName('fort-sign').visible=false;this.fort.getObjectByName('casemate').visible=false;}
       if (n < 12) setTimeout(boom, rand(150, 420));
     };
     boom();
@@ -199,13 +242,13 @@ export class BeachStage {
       if (this.dead <= 0 && G.state.fleet > 0) this.spawnTank(false);
     } else {
       // drive
-      const thr = playing ? inp.stick.y : 0, steer = playing ? inp.stick.x : 0;
+      const thr = playing ? inp.stick.y : 0, steer = playing ? -inp.stick.x : 0;
       this.speed = damp(this.speed, thr * (thr > 0 ? 13 : 6), 1.6, dt);
-      this.yaw -= steer * (0.9 + Math.abs(this.speed) * 0.02) * dt * (this.speed < -0.5 ? -1 : 1); // stick right -> turn right on screen
+      this.yaw += steer * (0.9 + Math.abs(this.speed) * 0.02) * dt * (this.speed < -0.5 ? -1 : 1);
       const f = _d.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
       const nx = this.pos.x + f.x * this.speed * dt, nz = this.pos.z + f.z * this.speed * dt;
       let blocked = nx < -175 || nx > 175 || nz < 0 || nz > FZ - 70;
-      for (const tr of this.traps) if ((nx - tr.x) ** 2 + (nz - tr.z) ** 2 < tr.r * tr.r) { blocked = true; break; }
+      for (const tr of this.traps) if (tr.alive && (nx - tr.x) ** 2 + (nz - tr.z) ** 2 < tr.r * tr.r) { blocked = true; break; }
       for (const tg of this.targets) if (tg.kind !== 'fort' && (nx - tg.pos.x) ** 2 + (nz - tg.pos.z) ** 2 < (tg.r + 1.5) ** 2) { blocked = true; break; }
       if (blocked) this.speed *= -0.2; else { this.pos.x = nx; this.pos.z = nz; }
       this.pos.y = heightAt(this.pos.x, this.pos.z);
@@ -260,9 +303,11 @@ export class BeachStage {
           if (Math.abs(lx) < 120 && lz > -18 && lz < 20 && ly < 34 && ly > -2) { this.damageTarget(tg, s.pos.clone()); return false; }
         } else if (s.pos.distanceTo(tg.pos) < tg.r) { this.damageTarget(tg, s.pos.clone()); return false; }
       }
+      for(const tr of this.traps){if(!tr.alive)continue;const p=new THREE.Vector3(tr.x,heightAt(tr.x,tr.z)+1,tr.z);const delta=s.pos.clone().sub(s.prev);const u=clamp(p.clone().sub(s.prev).dot(delta)/Math.max(delta.lengthSq(),.001),0,1);if(s.prev.clone().addScaledVector(delta,u).distanceTo(p)<2.2){this.destroyTrap(tr);return false;}}
       const gh = heightAt(s.pos.x, s.pos.z);
       if (s.pos.y < gh) {
         s.pos.y = gh;
+        for(const tr of this.traps)if(tr.alive&&Math.hypot(s.pos.x-tr.x,s.pos.z-tr.z)<4)this.destroyTrap(tr);
         if (gh < 0.3) G.fx.splash(s.pos, 1); else { G.fx.dirt(s.pos, 1); G.fx.explosion(s.pos, 0.6, { debris: false, dark: 0.2 }); }
         G.audio.explosion(Math.min(0.5, 60 / s.pos.distanceTo(this.pos)));
         for (const tg of this.targets) if (tg.alive && tg.kind !== 'fort' && s.pos.distanceTo(tg.pos) < tg.r + 3) { this.damageTarget(tg, s.pos.clone()); break; }
