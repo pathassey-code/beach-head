@@ -1,0 +1,5 @@
+node_modules/
+assets-src/
+screens/t-*.png
+screens/debug.png
+*.log

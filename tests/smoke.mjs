@@ -1,0 +1,11 @@
+import { serve, launch, sleep } from './lib.mjs';
+const [,, url = '/', shot = 'screens/smoke.png', wait = '8000'] = process.argv;
+const srv = await serve(8811);
+const { browser, page, errors } = await launch(true);
+await page.goto('http://localhost:8811' + url);
+await sleep(+wait);
+await page.screenshot({ path: shot });
+const info = await page.evaluate(() => ({ mode: window.__bh && window.__bh.mode, fps: window.__bh && window.__bh.perf.fps, calls: window.__bh && window.__bh.renderer.info.render.calls, tris: window.__bh && window.__bh.renderer.info.render.triangles }));
+console.log(JSON.stringify(info));
+console.log(errors.slice(0, 20).join('\n'));
+await browser.close(); srv.close();

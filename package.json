@@ -1,0 +1,2 @@
+{ "name": "beach-head-2026", "version": "1.0.0", "private": true, "type": "module",
+  "devDependencies": { "three": "0.170.0", "playwright": "1.65.1" } }

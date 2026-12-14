@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Beach Head">
+<meta name="theme-color" content="#0b1a24">
+<meta name="description" content="Beach Head 2026: a modern three.js tribute to the 1983 classic. Run the hidden passage, hold off the air raid, out-shoot the enemy fleet and storm the fortress of Kuhn-Lin.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Beach Head 2026</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+<div id="touch">
+  <div id="stickBase"><div id="stickKnob"></div></div>
+  <div id="fire"><span>FIRE</span></div>
+  <div id="alt"><span>ZOOM</span></div>
+</div>
+<div id="hud" class="hidden">
+  <div id="hudTop">
+    <div id="scoreBox"><small>SCORE</small><b id="score">0</b></div>
+    <div id="stageName"></div>
+    <div id="fleetBox"><small id="fleetLabel">FLEET</small><b id="fleetN">10</b></div>
+  </div>
+  <div id="info"></div>
+  <div id="barWrap"><div id="barLabel"></div><div id="bar"><i></i></div></div>
+  <div id="crosshair"></div>
+  <div id="markers"></div>
+  <div id="banner"></div>
+  <div id="popups"></div>
+  <button id="pauseBtn" aria-label="Pause">II</button>
+</div>
+<div id="title" class="overlay hidden">
+  <div class="logo"><span class="k">A TRIBUTE TO THE 1983 CLASSIC</span><h1>BEACH HEAD</h1><span class="sub">OPERATION KUHN-LIN</span></div>
+  <div class="tap blink">TAP TO START</div>
+  <div class="row" id="stageSelect"><span>PRACTICE:</span><button data-s="0">1 PASSAGE</button><button data-s="1">2 AIR RAID</button><button data-s="2">3 FLEET</button><button data-s="3">4 BEACH</button></div>
+  <div class="hi">HIGH SCORE <b id="hiScore">0</b></div>
+  <div class="foot">Touch: left thumb = stick · right thumb = fire &nbsp;|&nbsp; Desktop: WASD/arrows + Space, click to lock mouse aim</div>
+  <button id="soundBtn" class="corner">SOUND ON</button>
+</div>
+<div id="card" class="overlay hidden">
+  <div class="panel">
+    <div class="k" id="cardKicker"></div>
+    <h2 id="cardTitle"></h2>
+    <p id="cardBody"></p>
+    <div id="cardStats"></div>
+    <div class="tap blink" id="cardTap">TAP TO CONTINUE</div>
+  </div>
+</div>
+<div id="pause" class="overlay hidden">
+  <div class="panel"><h2>PAUSED</h2>
+    <button id="resumeBtn">RESUME</button><button id="soundBtn2">SOUND</button><button id="quitBtn">QUIT TO TITLE</button>
+  </div>
+</div>
+<div id="rotate"><div class="phone"></div><p>Turn your phone sideways<br><small>Beach Head plays in landscape</small></p></div>
+<div id="loading"><div class="logo"><h1>BEACH HEAD</h1></div><p id="loadMsg">LOADING…</p></div>
+<div id="fade"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

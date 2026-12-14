@@ -1,0 +1,11 @@
+import { serve, launch, sleep } from './lib.mjs';
+const [,, url, expr, wait = '6000', shot = ''] = process.argv;
+const port = +(process.env.PORT || 8830);
+const srv = await serve(port);
+const { browser, page, errors } = await launch(true);
+await page.goto('http://localhost:' + port + url);
+await sleep(+wait);
+console.log(JSON.stringify(await page.evaluate(expr)));
+if (shot) await page.screenshot({ path: shot });
+console.log(errors.filter((e) => !e.includes('404')).slice(0, 10).join('\n'));
+await browser.close(); srv.close();
