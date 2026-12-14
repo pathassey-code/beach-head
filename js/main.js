@@ -250,7 +250,9 @@ function gameOver() {
 function pause(on) {
   if (on && (G.mode !== 'play' || !G.playing)) return;
   if (on) { G.mode = 'paused'; G.playing = false; G.input.reset(); show('pause', true); if (document.pointerLockElement) document.exitPointerLock(); G.audio.stopAllEngines(); }
-  else { G.mode = 'play'; G.playing = true; show('pause', false); G.input.reset(); }
+  else { G.mode = 'play'; G.playing = true; show('pause', false); G.input.reset(); G.audio.unlock();
+    const engines = [['ship',38,'sawtooth',240],['planes',58,'sawtooth',380],null,['tank',34,'sawtooth',200]];
+    const engine = engines[G.state.stageIdx]; if (engine) G.audio.engine(...engine); }
 }
 $('pauseBtn').addEventListener('pointerup', (e) => { e.stopPropagation(); pause(true); });
 $('pauseBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -266,7 +268,7 @@ document.querySelectorAll('#stageSelect button').forEach((b) => {
 });
 $('title').addEventListener('pointerup', () => { if (G.mode !== 'title') return; G.audio.unlock(); startGame(0, false); });
 addEventListener('keydown', (e) => {
-  if (G.mode === 'title' && (e.code === 'Enter' || e.code === 'Space')) startGame(0, false);
+  if (G.mode === 'title' && !e.repeat && (e.code === 'Enter' || e.code === 'Space')) startGame(0, false);
   else if (e.code === 'Escape' || e.code === 'KeyP') { if (G.mode === 'play') pause(true); else if (G.mode === 'paused') pause(false); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
