@@ -1,7 +1,7 @@
 // Attract-mode scene behind the title screen: the invasion fleet at dusk
 import * as THREE from 'three';
-import { makeShip, makePlane } from '../models.js';
-import { bob } from './common.js';
+import { makeShip, makePlane } from '../models.js?v=1.1.0';
+import { bob } from './common.js?v=1.1.0';
 
 export class TitleScene {
   constructor(G) { this.G = G; }

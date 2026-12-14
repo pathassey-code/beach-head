@@ -91,3 +91,6 @@ button { font: inherit; }
 
 body:not([data-mode=play]) #fire, body:not([data-mode=play]) #alt, body:not([data-mode=play]) #stickBase { display: none !important; }
 body:not([data-mode=play]) #touch { pointer-events: none; }
+
+.corner2 { top: calc(60px + var(--sat)); font-size: 10px; padding: 7px 11px; }
+@media (max-height: 430px) { .corner2 { top: calc(52px + var(--sat)); } }

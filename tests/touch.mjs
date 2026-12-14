@@ -31,7 +31,7 @@ await sleep(500);
 const after = await page.evaluate(() => ({ fire: window.__bh.input.fire, stickX: window.__bh.input.stick.x }));
 results.stick = { before, during, after };
 results.scrollY = await page.evaluate(() => window.scrollY);
-results.ok = results.afterTitleTap.mode === 'card' && results.afterCardTap === 'play' && during.yaw > before.yaw && during.pitch > before.pitch && during.fire && during.shells > 0 && !after.fire;
+results.ok = results.afterTitleTap.mode === 'card' && results.afterCardTap === 'play' && during.yaw < before.yaw && during.pitch > before.pitch && during.fire && during.shells > 0 && !after.fire;
 console.log(JSON.stringify(results, null, 1));
 console.log(errors.filter((e) => !e.includes('404') && !e.includes('vibrate')).join('\n') || 'no errors');
 await browser.close(); srv.close();

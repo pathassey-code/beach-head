@@ -1,8 +1,9 @@
 // STAGE 3: surface action. Range the main battery onto the enemy fleet before their salvos find you.
 import * as THREE from 'three';
-import { makeShip, makeBigTurret } from '../models.js';
-import { bob, shipHit } from './common.js';
-import { rand, pick, clamp, expo, damp } from '../util.js';
+import { makeShip, makeBigTurret } from '../models.js?v=1.1.0';
+import { bob, shipHit } from './common.js?v=1.1.0';
+import { rand, pick, clamp, expo, damp } from '../util.js?v=1.1.0';
+import { settings } from '../settings.js?v=1.1.0';
 
 const V0 = 330, GR = 22;
 const rangeFor = (e) => (V0 * V0 * Math.sin(2 * e)) / GR;
@@ -95,9 +96,11 @@ export class NavalStage {
   update(dt) {
     const G = this.G, inp = G.input, t = G.time;
     if (G.playing) {
-      this.yaw += expo(inp.stick.x, 1.8) * (this.zoom ? 0.12 : 0.35) * dt;
-      this.elev += expo(inp.stick.y, 1.8) * (this.zoom ? 0.02 : 0.05) * dt;
-      const a = inp.consumeAim(); this.yaw += a.x * (this.zoom ? 0.0005 : 0.0015); this.elev -= a.y * 0.0004;
+      // looking down +z, +x is screen-left: stick/mouse right must lower yaw
+      const inv = settings.invertY ? -1 : 1;
+      this.yaw -= expo(inp.stick.x, 1.8) * (this.zoom ? 0.12 : 0.35) * dt;
+      this.elev += expo(inp.stick.y, 1.8) * (this.zoom ? 0.02 : 0.05) * dt * inv;
+      const a = inp.consumeAim(); this.yaw -= a.x * (this.zoom ? 0.0005 : 0.0015); this.elev -= a.y * 0.0004 * inv;
       if (inp.altPressed) this.zoom = !this.zoom;
     }
     this.yaw = clamp(this.yaw, -0.9, 0.9); this.elev = clamp(this.elev, 0.012, 0.3);

@@ -1,8 +1,8 @@
 // STAGE 1: the hidden passage. Steer the lead destroyer through a rocky channel past drifting mines and torpedoes.
 import * as THREE from 'three';
-import { makeShip, makeMine, makeTorpedo, makeRockGeo, M } from '../models.js';
-import { segDist } from './common.js';
-import { rand, clamp, damp, pick } from '../util.js';
+import { makeShip, makeMine, makeTorpedo, makeRockGeo, M } from '../models.js?v=1.1.0';
+import { segDist } from './common.js?v=1.1.0';
+import { rand, clamp, damp, pick } from '../util.js?v=1.1.0';
 
 const L = 1500;
 const center = (z) => 40 * Math.sin(z * 0.0042) + 16 * Math.sin(z * 0.011 + 1.3);
@@ -94,7 +94,7 @@ export class PassageStage {
     const G = this.G, inp = G.input, t = (this.t += dt);
     const playing = G.playing;
     // control
-    const targetVx = playing ? inp.stick.x * 20 : 0;
+    const targetVx = playing ? -inp.stick.x * 20 : 0; // stick right -> screen right (-x when looking +z)
     this.vx = damp(this.vx, targetVx, 2.5, dt);
     const targetSpeed = playing ? 21 + inp.stick.y * 11 : 12;
     this.speed = damp(this.speed, targetSpeed, 1.2, dt);

@@ -1,7 +1,7 @@
 // STAGE 4: the landing. Drive your tank up the beach, knock out pillboxes and armour, and destroy the fortress Kuhn-Lin.
 import * as THREE from 'three';
-import { makeTank, makeShip, makePillbox, makeFortress, hedgehogGeo, makeRockGeo, M } from '../models.js';
-import { rand, clamp, damp, smoothstep, fbm2, pick } from '../util.js';
+import { makeTank, makeShip, makePillbox, makeFortress, hedgehogGeo, makeRockGeo, M } from '../models.js?v=1.1.0';
+import { rand, clamp, damp, smoothstep, fbm2, pick } from '../util.js?v=1.1.0';
 
 const FZ = 780; // fortress z
 const FY = 37.5; // fortress base height
@@ -201,7 +201,7 @@ export class BeachStage {
       // drive
       const thr = playing ? inp.stick.y : 0, steer = playing ? inp.stick.x : 0;
       this.speed = damp(this.speed, thr * (thr > 0 ? 13 : 6), 1.6, dt);
-      this.yaw += steer * (0.9 + Math.abs(this.speed) * 0.02) * dt * (this.speed < -0.5 ? -1 : 1);
+      this.yaw -= steer * (0.9 + Math.abs(this.speed) * 0.02) * dt * (this.speed < -0.5 ? -1 : 1); // stick right -> turn right on screen
       const f = _d.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
       const nx = this.pos.x + f.x * this.speed * dt, nz = this.pos.z + f.z * this.speed * dt;
       let blocked = nx < -175 || nx > 175 || nz < 0 || nz > FZ - 70;
