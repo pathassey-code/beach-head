@@ -12,7 +12,7 @@ export class Input {
     this.firePointers = new Set();
     this.mouseFire = false;
     this._fp = false; this._ap = false;
-    this.R = 64;
+    this.R = 48; this.mouseAlt = false; this.altId = null;
     this.layer = document.getElementById('touch');
     this.base = document.getElementById('stickBase');
     this.knob = document.getElementById('stickKnob');
@@ -32,7 +32,10 @@ export class Input {
       G.audio.unlock();
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
-    window.addEventListener('blur', () => { this.keys.clear(); this.firePointers.clear(); this.touchStick = null; this.mouseFire = false; this.base.style.display = 'none'; });
+    window.addEventListener('blur', () => this.reset());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.reset(); });
+    document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) { this.mouseFire = false; this.mouseAlt = false; this.aim.x = this.aim.y = 0; } });
+    G.canvas.addEventListener('pointerdown', e => { if (document.pointerLockElement === G.canvas) this.down(e); });
     // iOS: stop page scroll, pinch-zoom, double-tap zoom, long-press menus
     const stop = (e) => e.preventDefault();
     document.addEventListener('touchmove', stop, { passive: false });
@@ -45,6 +48,7 @@ export class Input {
   }
   down(e) {
     const G = this.G;
+    if (G.mode !== 'play' || !G.playing) return;
     G.audio.unlock();
     if (e.pointerType === 'mouse') {
       if (e.button === 0) { this.mouseFire = true; this._fp = true; }
@@ -55,6 +59,8 @@ export class Input {
       return;
     }
     e.preventDefault();
+    try { this.layer.setPointerCapture(e.pointerId); } catch (_) {}
+    this.R = Math.max(34, Math.min(60, window.innerHeight * 0.125));
     const altR = this.altBtn.getBoundingClientRect();
     if (this.altBtn.offsetParent && e.clientX >= altR.left && e.clientX <= altR.right && e.clientY >= altR.top && e.clientY <= altR.bottom) {
       this._ap = true; this.altId = e.pointerId; this.altBtn.classList.add('on'); return;
@@ -64,7 +70,7 @@ export class Input {
       this.base.style.display = 'block';
       this.base.style.transform = 'translate(' + (e.clientX - 70) + 'px,' + (e.clientY - 70) + 'px)';
       this.knob.style.transform = 'translate(0px,0px)';
-    } else {
+    } else if (e.clientX >= window.innerWidth * 0.5) {
       this.firePointers.add(e.pointerId); this._fp = true; this.fireBtn.classList.add('on');
     }
   }
@@ -79,7 +85,8 @@ export class Input {
       // floating stick: drag the origin along when the thumb runs past the rim
       const dx = s.x - s.ox, dy = s.y - s.oy, d = Math.hypot(dx, dy), max = this.R * 1.35;
       if (d > max) { s.ox += (dx / d) * (d - max); s.oy += (dy / d) * (d - max); this.base.style.transform = 'translate(' + (s.ox - 70) + 'px,' + (s.oy - 70) + 'px)'; }
-      const kx = clamp(s.x - s.ox, -this.R, this.R), ky = clamp(s.y - s.oy, -this.R, this.R);
+      const klen = Math.max(1, Math.hypot(s.x-s.ox, s.y-s.oy)/this.R);
+      const kx = (s.x-s.ox)/klen, ky = (s.y-s.oy)/klen;
       this.knob.style.transform = 'translate(' + kx + 'px,' + ky + 'px)';
     }
   }
@@ -95,7 +102,8 @@ export class Input {
     if (s) {
       x = (s.x - s.ox) / this.R; y = -(s.y - s.oy) / this.R;
       const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
-      if (Math.abs(x) < 0.06) x = 0; if (Math.abs(y) < 0.06) y = 0;
+      const mag = Math.hypot(x,y); const dead = 0.09;
+      if (mag <= dead) x = y = 0; else { const f = (mag-dead)/(1-dead)/mag; x*=f; y*=f; }
     }
     const k = this.keys;
     if (k.has('ArrowLeft') || k.has('KeyA')) x -= 1;
@@ -103,11 +111,11 @@ export class Input {
     if (k.has('ArrowUp') || k.has('KeyW')) y += 1;
     if (k.has('ArrowDown') || k.has('KeyS')) y -= 1;
     this.stick.x = clamp(x, -1, 1); this.stick.y = clamp(y, -1, 1);
-    this.fire = this.firePointers.size > 0 || this.mouseFire || k.has('Space') || k.has('Enter');
+    this.fire = this._fp || this.firePointers.size > 0 || this.mouseFire || k.has('Space') || k.has('Enter');
     this.firePressed = this._fp; this._fp = false;
     this.alt = this.altId != null || !!this.mouseAlt || k.has('KeyZ') || k.has('ShiftLeft');
     this.altPressed = this._ap; this._ap = false;
   }
   consumeAim() { const a = { x: this.aim.x, y: this.aim.y }; this.aim.x = this.aim.y = 0; return a; }
-  reset() { this.firePointers.clear(); this.touchStick = null; this.base.style.display = 'none'; this.fireBtn.classList.remove('on'); this._fp = false; this._ap = false; }
+  reset() { this.keys.clear(); this.firePointers.clear(); this.touchStick = null; this.altId = null; this.mouseFire = this.mouseAlt = false; this.fire = this.alt = this.firePressed = this.altPressed = false; this.stick.x = this.stick.y = this.aim.x = this.aim.y = 0; this.base.style.display = 'none'; this.fireBtn.classList.remove('on'); this.altBtn.classList.remove('on'); this._fp = false; this._ap = false; }
 }
