@@ -1,6 +1,6 @@
 // GPU point-sprite particles (fire, smoke, spray), tracers, debris and flash lights
 import * as THREE from 'three';
-import { rand } from './util.js?v=1.1.0';
+import { rand } from './util.js?v=3';
 
 function puffTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -135,6 +135,23 @@ export class Fx {
     for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffa050, 0, 160, 1.6); G.scene.add(l); this.lights.push({ l, t: 0, d: 1, i: 0 }); }
     this.li = 0;
     this.shake = 0;
+    this.blasts = [];
+    const ringGeo = new THREE.RingGeometry(.70,1,48);
+    for(let i=0;i<8;i++){
+      const mat=new THREE.MeshBasicMaterial({color:0xffe6bc,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
+      const mesh=new THREE.Mesh(ringGeo,mat);mesh.rotation.x=-Math.PI/2;mesh.visible=false;mesh.renderOrder=2;
+      G.scene.add(mesh);this.blasts.push({mesh,t:1,d:1,s:1});
+    }
+    this.blastIndex=0;
+    const c=document.createElement('canvas');c.width=c.height=128;
+    const ctx=c.getContext('2d');const grad=ctx.createRadialGradient(64,64,5,64,64,62);
+    grad.addColorStop(0,'rgba(19,15,12,.9)');grad.addColorStop(.28,'rgba(32,23,17,.8)');grad.addColorStop(.68,'rgba(47,32,22,.45)');grad.addColorStop(1,'rgba(52,37,25,0)');
+    ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);
+    const marksMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+    const marksGeo=new THREE.PlaneGeometry(1,1);marksGeo.rotateX(-Math.PI/2);
+    this.marks=new THREE.InstancedMesh(marksGeo,marksMat,96);this.marks.count=0;this.marks.frustumCulled=false;this.marks.renderOrder=1;G.scene.add(this.marks);this.markIndex=0;
+    this.rubble=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0x777267,roughness:.98}),160);
+    this.rubble.count=0;this.rubble.frustumCulled=false;G.scene.add(this.rubble);this.rubbleIndex=0;
   }
   resize(h, fov) {
     const s = h / (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2));
@@ -143,6 +160,7 @@ export class Fx {
   clear() {
     this.glow.clear(); this.smoke.clear(); this.deb.length = 0; this.debris.count = 0;
     for (const L of this.lights) { L.t = L.d; L.l.intensity = 0; }
+    for(const b of this.blasts){b.mesh.visible=false;b.t=b.d;} this.marks.count=0;this.markIndex=0;this.rubble.count=0;this.rubbleIndex=0;
   }
   flash(p, intensity = 60, dur = 0.25, color = 0xffa050, dist = 160) {
     const L = this.lights[this.li++ % this.lights.length];
@@ -153,8 +171,39 @@ export class Fx {
     _q.setFromUnitVectors(_z, dir); _s.set(width, width, len); _v.copy(p).addScaledVector(dir, -len * 0.5);
     _m.compose(_v, _q, _s); m.setMatrixAt(i, _m); m.userData.n = i + 1;
   }
+  shockwave(p,s,water=false) {
+    const b=this.blasts[this.blastIndex++%this.blasts.length];
+    b.mesh.position.copy(p); b.mesh.position.y+=.22;b.mesh.scale.setScalar(Math.max(.5,s));b.mesh.visible=true;
+    b.mesh.material.color.setHex(water?0xc2e7ec:0xffd5a3);b.t=0;b.d=water?1.2:.62;b.s=s;
+  }
+  scorch(p,s=1) {
+    if(!this.G.groundHeight)return;
+    const h=this.G.groundHeight(p.x,p.z);if(h<.5||Math.abs(h-p.y)>3)return;
+    const m=this.marks,i=this.markIndex++%96;
+    const pos=new THREE.Vector3(p.x,h+.10,p.z);
+    const eps=.7, dx=(this.G.groundHeight(p.x+eps,p.z)-this.G.groundHeight(p.x-eps,p.z))/(2*eps),dz=(this.G.groundHeight(p.x,p.z+eps)-this.G.groundHeight(p.x,p.z-eps))/(2*eps);
+    const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-dx,1,-dz).normalize());
+    m.setMatrixAt(i,new THREE.Matrix4().compose(pos,q,new THREE.Vector3(4*s,1,3.8*s)));m.count=Math.min(96,this.markIndex);m.instanceMatrix.needsUpdate=true;
+  }
+  scatterRubble(p,s=1,n=10) {
+    if(!this.G.groundHeight)return;
+    for(let j=0;j<n;j++){
+      const x=p.x+rand(-3,3)*s,z=p.z+rand(-3,3)*s;
+      const pos=new THREE.Vector3(x,this.G.groundHeight(x,z)+.23*s,z);
+      const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(-.4,.4),rand(0,6.28),rand(-.4,.4)));
+      this.rubble.setMatrixAt(this.rubbleIndex++%160,new THREE.Matrix4().compose(pos,q,new THREE.Vector3(rand(.3,.95)*s,rand(.16,.4)*s,rand(.3,.9)*s)));
+    }
+    this.rubble.count=Math.min(160,this.rubbleIndex);this.rubble.instanceMatrix.needsUpdate=true;
+  }
   explosion(p, s = 1, opt = {}) {
-    const n = Math.round(14 * Math.min(2, s));
+    if(s>=1.5){
+      const ground=this.G.groundHeight?this.G.groundHeight(p.x,p.z):0;
+      if(Math.abs(p.y-ground)<Math.max(3,s*2))this.shockwave(new THREE.Vector3(p.x,Math.max(0,ground),p.z),s,ground<=.5);
+      const intensity=Math.min(s,4);
+      for(let j=0;j<5;j++)this.glow.emit({x:p.x+rand(-1,1)*s,y:p.y+rand(0,1)*s,z:p.z+rand(-1,1)*s,vy:rand(2,8)*s,drag:4,life:rand(.16,.40),s0:4*intensity,s1:12*intensity,c0:[3.5,2.1,.85,1],c1:[1.4,.28,.05,0]});
+    }
+    if(this.G.groundHeight)this.scorch(p,s);
+    const n = Math.round((this.G.isMobile?14:20) * Math.min(2, s));
     for (let i = 0; i < n; i++) {
       this.glow.emit({ x: p.x + rand(-1, 1) * s, y: p.y + rand(-0.5, 1) * s, z: p.z + rand(-1, 1) * s,
         vx: rand(-9, 9) * s, vy: rand(-2, 12) * s, vz: rand(-9, 9) * s, drag: 3, life: rand(0.5, 1.1),
@@ -172,7 +221,7 @@ export class Fx {
         s0: 4 * s, s1: rand(16, 28) * s, c0: [v, v * 0.97, v * 0.95, 0.75], c1: [v + 0.15, v + 0.15, v + 0.15, 0] });
     }
     if (opt.debris !== false) this.debrisBurst(p, Math.round(8 * Math.min(2, s)), s);
-    this.flash(_v.copy(p).add(new THREE.Vector3(0, 2 * s, 0)), 80 * s, 0.45, 0xffa050, 120 * s);
+    this.flash(_v.copy(p).add(new THREE.Vector3(0, 2 * s, 0)), 100 * s, 0.52, 0xffb468, 150 * s);
   }
   flak(p) {
     for (let i = 0; i < 6; i++) this.glow.emit({ x: p.x, y: p.y, z: p.z, vx: rand(-14, 14), vy: rand(-14, 14), vz: rand(-14, 14), drag: 5, life: rand(0.15, 0.35), s0: 3, s1: 8, c0: [2, 1.2, 0.5, 1], c1: [1, 0.4, 0.1, 0] });
@@ -183,6 +232,7 @@ export class Fx {
     }
   }
   splash(p, s = 1) {
+    if(s>=1.2)this.shockwave(new THREE.Vector3(p.x,.08,p.z),s,true);
     const n = Math.round(22 * Math.min(2.5, s));
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.28, r = rand(0, 1.2) * s;
@@ -248,6 +298,7 @@ export class Fx {
       ps.mat.uniforms.light.value = this.G.env.preset ? Math.min(1.1, 0.55 + this.G.env.preset.hemi * 0.8) : 1;
       ps.update(dt);
     }
+    for(const b of this.blasts){if(!b.mesh.visible)continue;b.t+=dt;const f=b.t/b.d;if(f>=1){b.mesh.visible=false;continue;}b.mesh.scale.setScalar(b.s*(1+12*f));b.mesh.material.opacity=.52*(1-f)**2;}
     // debris physics
     let k = 0;
     for (let i = 0; i < this.deb.length; i++) {
