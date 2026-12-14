@@ -95,7 +95,8 @@ export class PassageStage {
     const G = this.G, inp = G.input, t = (this.t += dt);
     const playing = G.playing;
     // control
-    const targetVx = playing ? inp.stick.x * 20 : 0;
+    // Camera faces +Z, therefore screen-right is negative world X.
+    const targetVx = playing ? -inp.stick.x * 20 : 0;
     this.vx = damp(this.vx, targetVx, 2.5, dt);
     const targetSpeed = playing ? 21 + inp.stick.y * 11 : 12;
     this.speed = damp(this.speed, targetSpeed, 1.2, dt);
