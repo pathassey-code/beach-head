@@ -228,7 +228,7 @@ export class BeachStage {
       if (this.dead <= 0 && G.state.fleet > 0) this.spawnTank(false);
     } else {
       // drive
-      const thr = playing ? inp.stick.y : 0, steer = playing ? inp.stick.x : 0;
+      const thr = playing ? inp.stick.y : 0, steer = playing ? -inp.stick.x : 0;
       this.speed = damp(this.speed, thr * (thr > 0 ? 13 : 6), 1.6, dt);
       this.yaw += steer * (0.9 + Math.abs(this.speed) * 0.02) * dt * (this.speed < -0.5 ? -1 : 1);
       const f = _d.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
