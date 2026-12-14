@@ -65,7 +65,7 @@ export class AAStage {
     if (type === 'strafe' || !live.length || Math.random() < 0.35) target = { own: true, pos: new THREE.Vector3(0, 0, -40) };
     else { const s = pick(live); target = { ship: s, pos: s.position.clone() }; }
     for (let i = 0; i < count; i++) {
-      const mesh = makePlane(); this.root.add(mesh);
+      const mesh = makePlane(); mesh.scale.setScalar(1.6); this.root.add(mesh);
       const side = new THREE.Vector3(Math.cos(ang), 0, -Math.sin(ang));
       const pos = new THREE.Vector3(Math.sin(ang) * dist, alt + i * 8, Math.cos(ang) * dist).addScaledVector(side, (i - (count - 1) / 2) * 45).add(new THREE.Vector3(0, 0, i * 30));
       const tgt = target.pos.clone().add(new THREE.Vector3(rand(-14, 14), 0, rand(-30, 30)));
@@ -228,7 +228,7 @@ export class AAStage {
       for (const p of this.planes) {
         if (p.falling || p.dead) continue;
         const d = segDist(s.prev, s.pos, p.pos, _c);
-        if (d < 13) { G.fx.flak(_c); this.hitPlane(p, _c.clone()); return false; }
+        if (d < 15) { G.fx.flak(_c); this.hitPlane(p, _c.clone()); return false; }
       }
       if (s.t > FUSE_T) {
         G.fx.flak(s.pos);
