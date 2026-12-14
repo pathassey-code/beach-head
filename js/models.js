@@ -1,7 +1,7 @@
 // Procedural PBR models: aircraft, warships, tanks, mines, torpedoes, guns, rocks, bunkers, the fortress Kuhn-Lin
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/BufferGeometryUtils.js';
-import { fbm3 } from './util.js';
+import { fbm3 } from './util.js?v=1.1.0';
 
 const tl = new THREE.TextureLoader();
 const cache = {};

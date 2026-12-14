@@ -1,6 +1,6 @@
 // GPU point-sprite particles (fire, smoke, spray), tracers, debris and flash lights
 import * as THREE from 'three';
-import { rand } from './util.js';
+import { rand } from './util.js?v=1.1.0';
 
 function puffTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128;

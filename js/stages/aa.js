@@ -1,8 +1,9 @@
 // STAGE 2: anti-aircraft gun. First-person twin 40mm against waves of dive bombers, level bombers and strafers.
 import * as THREE from 'three';
-import { makeShip, makePlane, makeAAGun, makeBomb } from '../models.js';
-import { bob, segDist, shipHit } from './common.js';
-import { rand, pick, clamp, expo, damp } from '../util.js';
+import { makeShip, makePlane, makeAAGun, makeBomb } from '../models.js?v=1.1.0';
+import { bob, segDist, shipHit } from './common.js?v=1.1.0';
+import { rand, pick, clamp, expo, damp } from '../util.js?v=1.1.0';
+import { settings } from '../settings.js?v=1.1.0';
 
 const V_SHELL = 720, G_ACC = 9.8, FUSE_T = 3.0;
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _d = new THREE.Vector3(), _c = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
@@ -197,8 +198,10 @@ export class AAStage {
     const G = this.G, inp = G.input;
     // aim
     const ex = expo(inp.stick.x, 1.6), ey = expo(inp.stick.y, 1.6);
-    this.yaw += ex * 1.5 * dt; this.pitch += ey * 1.1 * dt;
-    const a = inp.consumeAim(); this.yaw += a.x * 0.0022; this.pitch -= a.y * 0.0022;
+    // +yaw swings the aim toward +x, which is screen-LEFT when looking down +z, so stick/mouse right must lower yaw
+    const inv = settings.invertY ? -1 : 1;
+    this.yaw -= ex * 1.5 * dt; this.pitch += ey * 1.1 * dt * inv;
+    const a = inp.consumeAim(); this.yaw -= a.x * 0.0022; this.pitch -= a.y * 0.0022 * inv;
     if (G.params.has('auto') && G.playing) this.autopilot(dt);
     this.yaw = clamp(this.yaw, -1.5, 1.5); this.pitch = clamp(this.pitch, -0.02, 1.35);
     this.updateCamera(dt);

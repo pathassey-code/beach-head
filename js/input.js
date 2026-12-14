@@ -1,5 +1,5 @@
 // Touch (floating virtual stick + fire zone), mouse (pointer lock) and keyboard input
-import { clamp } from './util.js';
+import { clamp } from './util.js?v=1.1.0';
 
 export class Input {
   constructor(G) {
