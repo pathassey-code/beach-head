@@ -29,7 +29,7 @@ export class NavalStage {
     this.friends = [];
     for (let i = 0; i < Math.min(3, G.state.fleet - 1); i++) { const [x, z, t] = spots[i]; const s = makeShip(t); s.position.set(x, 0, z); s.userData.phase = i * 2; s.userData.alive = true; s.userData.sink = 0; this.root.add(s); this.friends.push(s); }
     this.yaw = 0; this.elev = 0.06; this.cool = 0; this.zoom = false;
-    this.total = 4 + lvl; this.spawned = 0; this.sunk = 0;
+    this.total = 4 + lvl; this.spawned = 0; this.sunk = 0; this.reinforcements = [];
     this.enemies = []; this.shells = []; this.incoming = [];
     this.enemyShots = 0; this.salvos = 0; this.hits = 0;
     for (let i = 0; i < 2; i++) this.spawnEnemy(i);
@@ -90,11 +90,12 @@ export class NavalStage {
     const err = Math.max(8, 150 - this.enemyShots * 16 - G.state.level * 15) * rand(0.3, 1.1);
     const a = rand(0, Math.PI * 2);
     this.incoming.push({ t: flight, at: new THREE.Vector3(tp.x + Math.cos(a) * err, 0, tp.z + Math.sin(a) * err * 1.5), target, whistled: false, own: !target });
-    setTimeout(() => G.audio.ok && G.audio._noise({ buf: 'brown', dur: 1.2, gain: 0.25 * Math.min(1, 900 / d), f0: 300, f1: 60 }), (d / 340) * 250);
+    setTimeout(() => G.current === this && G.playing && G.audio.ok && G.audio._noise({ buf: 'brown', dur: 1.2, gain: 0.25 * Math.min(1, 900 / d), f0: 300, f1: 60 }), (d / 340) * 250);
   }
   update(dt) {
     const G = this.G, inp = G.input, t = G.time;
     if (G.playing) {
+      this.reinforcements = this.reinforcements.filter(delay => { if(delay-dt <= 0) { this.spawnEnemy(); return false; } return true; }).map(delay=>delay-dt);
       this.yaw += expo(inp.stick.x, 1.8) * (this.zoom ? 0.12 : 0.35) * dt;
       this.elev += expo(inp.stick.y, 1.8) * (this.zoom ? 0.02 : 0.05) * dt;
       const a = inp.consumeAim(); this.yaw += a.x * (this.zoom ? 0.0005 : 0.0015); this.elev -= a.y * 0.0004;
@@ -120,7 +121,7 @@ export class NavalStage {
               e.sink = 0.001; this.sunk++; G.addScore(500, _v);
               G.fx.explosion(_v.copy(e.s.position).setY(10), 6); G.audio.explosion(1);
               G.hud.showBanner('ENEMY SHIP SUNK', this.total - this.sunk > 0 ? (this.total - this.sunk) + ' REMAINING' : 'FLEET DESTROYED', 1.8);
-              setTimeout(() => G.playing && this.spawnEnemy(), 2500);
+              this.reinforcements.push(2.5);
             }
             return false;
           }
