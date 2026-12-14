@@ -61,7 +61,9 @@ export function initMaterials() {
   M.enemyTank = std({ color: 0x5d5a4e, roughness: 0.75, metalness: 0.3, normalMap: mpN, normalScale: new THREE.Vector2(0.6, 0.6), roughnessMap: mpA });
   M.rubber = std({ color: 0x1d1c1a, roughness: 0.95, metalness: 0.0 });
   M.camo = std({ map: camoTexture(), roughness: 0.5, metalness: 0.4, normalMap: mpN, normalScale: new THREE.Vector2(0.25, 0.25) });
-  M.glass = std({ color: 0x1b2a33, roughness: 0.05, metalness: 0.95 });
+  M.glass = std({ color: 0x172b32, roughness: 0.18, metalness: 0.55, envMapIntensity: 1.4 });
+  M.rail = std({ color: 0x929e9d, roughness: 0.5, metalness: 0.65 });
+  M.canvas = std({ color: 0xb9ad8a, roughness: 0.96 });
   M.prop = std({ color: 0x141414, roughness: 0.4, metalness: 0.6 });
   M.propDisc = new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide });
   M.concrete = std({ map: tex('chipped_concrete_diff.jpg', 3, true), normalMap: tex('chipped_concrete_nor_gl.jpg', 3), aoMap: tex('chipped_concrete_arm.jpg', 3), color: 0xc9c2b4, roughness: 0.95, metalness: 0 });
@@ -198,8 +200,42 @@ function buildShip(type, enemy) {
     dark.push(...turretGeo(-L * 0.32, f, cr ? 1.3 : 1, cr, -1));
     for (let i = 0; i < 4; i++) dark.push(cyl(0.9, 0.9, 1.2, 10, (i % 2 ? 1 : -1) * B * 0.33, f + 0.6, -L * 0.05 - i * 6));
   }
+  // Baked detail meshes keep the fleet to a handful of draw calls per hull.
+  const rail = [], glass = [], equipment = [], canvas = [];
+  for (const side of [-1,1]) {
+    const x = side*B*0.43;
+    for (let z = -L*.39; z <= L*.23; z+=3.8) {
+      rail.push(cyl(.065,.065,1.05,5,x,f+.58,z));
+      rail.push(box(.10,.10,3.8,x,f+1.05,z+1.8));
+      rail.push(box(.07,.07,3.8,x,f+.55,z+1.8));
+    }
+    for (let z=-L*.38; z<L*.32; z+=4.5) {
+      equipment.push(cyl(.27,.27,.12,8,side*B*.496,f*.62,z,'x'));
+    }
+    for(let i=0;i<2;i++){
+      const z=-L*.20+i*L*.12;
+      canvas.push(box(1.05,.48,4.0,side*B*.34,f+1.4,z));
+      equipment.push(box(.18,1.0,4.4,side*B*.40,f+.65,z));
+    }
+    for (let j=0;j<4;j++) equipment.push(box(.3,.26,.7,side*B*.28,f+.21,-L*.4+j*2));
+  }
+  if(type === 'transport') {
+    for(let j=0;j<5;j++) glass.push(box(.7,.7,.12,(j-2)*1.0,f+9.4,-L*.33+10.05));
+    for(let j=0;j<4;j++) equipment.push(box(B*.62,.18,4,0,f+1.65,L*.25-j*9));
+  } else {
+    for(let j=0;j<5;j++) glass.push(box(B*.072,.72,.11,(j-2)*B*.09,f+7.6,L*.165+.1));
+    for(const side of [-1,1]) for(let j=0;j<3;j++) glass.push(box(.11,.68,1.1,side*B*.225,f+7.6,L*.13+(j-1)*1.35));
+    const radarY=f+26;
+    equipment.push(box(4,.25,.25,0,radarY,L*.07),box(.12,1.4,.15,0,radarY-.7,L*.07));
+    for(let j=0;j<5;j++) rail.push(box(.09,.8,.09,(j-2)*.7,radarY+.32,L*.07));
+    rail.push(box(3.2,.09,.09,0,radarY+.71,L*.07));
+    for(const side of [-1,1]) equipment.push(box(1.3,1.0,2.4,side*B*.31,f+.6,L*.38));
+  }
   g.add(mesh(merge(grey), greyMat));
-  g.add(mesh(merge(dark), M.gunMetal));
+  g.add(mesh(merge(dark.concat(equipment)), M.gunMetal));
+  g.add(mesh(merge(rail), M.rail, false));
+  g.add(mesh(merge(glass), M.glass, false));
+  g.add(mesh(merge(canvas), M.canvas, false));
   g.userData = { L, B, F, draft };
   return g;
 }
@@ -262,6 +298,7 @@ export function makeTank(enemy = false) {
     const tracks = [];
     for (const s of [-1, 1]) {
       tracks.push(box(0.75, 1.0, 6.6, s * 1.75, 0.62, 0));
+      for(let j=0;j<21;j++) { const z=-3.13+j*.31; tracks.push(box(.84,.095,.13,s*1.75,1.15,z),box(.84,.095,.13,s*1.75,.10,z),box(.07,.65,.13,s*2.15,.62,z)); }
     }
     g.add(mesh(merge(tracks), M.rubber));
     const wheels = [];
