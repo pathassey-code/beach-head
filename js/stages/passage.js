@@ -69,6 +69,7 @@ export class PassageStage {
     this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3();
     this.placeCamera(1);
     G.hud.setBar(0, 'PASSAGE');
+    this.wakeAcc = 0;
   }
   start() { this.G.audio.engine('ship', 38, 'sawtooth', 240); this.G.hud.showBanner('FULL AHEAD', 'THREAD THE NEEDLE', 1.8); }
   exit() { this.G.scene.remove(this.root); }
@@ -98,10 +99,10 @@ export class PassageStage {
     this.vx = damp(this.vx, targetVx, 2.5, dt);
     const targetSpeed = playing ? 21 + inp.stick.y * 11 : 12;
     this.speed = damp(this.speed, targetSpeed, 1.2, dt);
-    if (!this.done) { this.pos.z += this.speed * dt; this.pos.x += this.vx * dt; }
-    else this.pos.z += 18 * dt;
+    if (playing && !this.done) { this.pos.z += this.speed * dt; this.pos.x += this.vx * dt; }
+    else if (this.done) this.pos.z += 18 * dt;
     const pathSlope = (center(this.pos.z + 5) - center(this.pos.z - 5)) / 10;
-    if (!playing && !this.done) this.pos.x = damp(this.pos.x, center(this.pos.z), 2, dt);
+    if (!playing && !this.done && G.mode === 'card') this.pos.x = center(this.pos.z);
     this.yaw = damp(this.yaw, Math.atan2(this.vx + (playing ? 0 : pathSlope * this.speed), this.speed), 4, dt);
     this.roll = damp(this.roll, -this.vx * 0.012, 3, dt);
     const s = this.ship;
@@ -112,9 +113,12 @@ export class PassageStage {
     G.audio.engineSet('ship', 0.45, 0.7 + this.speed / 40);
     // wake + bow spray
     const f = _d.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+    this.wakeAcc += dt;
+    if (this.wakeAcc >= 1/30) { this.wakeAcc %= 1/30;
     for (let i = 0; i < 2; i++) {
       G.fx.wake(_v.copy(this.pos).addScaledVector(f, -30), 1.6, 1.3);
       G.fx.wake(_v.copy(this.pos).addScaledVector(f, 26 + rand(0, 4)).add(_w.set(rand(-3, 3), 0, 0)), 1.0, 3);
+    }
     }
     // followers trail behind along the path
     this.followers.forEach((fs, i) => {
