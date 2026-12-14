@@ -1,6 +1,6 @@
 // STAGE 1: the hidden passage. Steer the lead destroyer through a rocky channel past drifting mines and torpedoes.
 import * as THREE from 'three';
-import { makeShip, makeMine, makeTorpedo, makeRockGeo, M } from '../models.js';
+import { makeShip, makeMine, makeTorpedo, makeRockGeo, M } from '../models.js?v=3';
 import { segDist } from './common.js';
 import { rand, clamp, damp, pick } from '../util.js';
 
