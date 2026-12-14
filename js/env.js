@@ -4,11 +4,11 @@ import { Water } from 'three/addons/Water.js';
 import { Sky } from 'three/addons/Sky.js';
 
 export const PRESETS = {
-  title:   { elev: 3.5, azim: 205, turb: 9, rayleigh: 2.4, mie: 0.006, fog: 0x8f8a8c, fogD: 0.00022, water: 0x06202c, exposure: 0.42, sun: 0xffb27a, sunI: 2.4, hemi: 0.35, cloud: 0.5, cLit: [2.6, 1.7, 1.1], cDark: [0.55, 0.5, 0.58] },
-  passage: { elev: 16, azim: 130, turb: 10, rayleigh: 1.0, mie: 0.005, fog: 0x9aa7ae, fogD: 0.0016, water: 0x0b2830, exposure: 0.5, sun: 0xfff0dc, sunI: 2.6, hemi: 0.6, cloud: 0.62, cLit: [2.3, 2.3, 2.3], cDark: [0.85, 0.9, 0.98] },
-  aa:      { elev: 30, azim: 150, turb: 3.5, rayleigh: 1.0, mie: 0.003, fog: 0x9fb4c6, fogD: 0.00016, water: 0x07283a, exposure: 0.4, sun: 0xfff6ea, sunI: 3.0, hemi: 0.6, cloud: 0.5, cLit: [2.6, 2.6, 2.6], cDark: [0.9, 1.0, 1.12] },
-  naval:   { elev: 11, azim: 215, turb: 5, rayleigh: 1.4, mie: 0.004, fog: 0x9ea8b0, fogD: 0.0002, water: 0x0a2532, exposure: 0.42, sun: 0xffe2c0, sunI: 2.8, hemi: 0.5, cloud: 0.45, cLit: [2.6, 2.3, 2.0], cDark: [0.8, 0.82, 0.9] },
-  beach:   { elev: 26, azim: 200, turb: 5, rayleigh: 1.2, mie: 0.004, fog: 0xb4b6b2, fogD: 0.0006, water: 0x0b2a35, exposure: 0.52, sun: 0xfff0d8, sunI: 3.4, hemi: 0.8, cloud: 0.42, cLit: [2.6, 2.4, 2.1], cDark: [0.85, 0.85, 0.92] },
+  title:   { elev: 6.5, azim: 205, turb: 6, rayleigh: 2.4, mie: 0.006, fog: 0x8f8a8c, fogD: 0.00016, water: 0x102e38, exposure: 0.60, sun: 0xffb27a, sunI: 2.4, hemi: 0.35, cloud: 0.5, cLit: [2.6, 1.7, 1.1], cDark: [0.55, 0.5, 0.58] },
+  passage: { elev: 16, azim: 130, turb: 10, rayleigh: 1.0, mie: 0.005, fog: 0x9aa7ae, fogD: 0.00092, water: 0x123a42, exposure: 0.63, sun: 0xfff0dc, sunI: 2.6, hemi: 0.6, cloud: 0.62, cLit: [2.3, 2.3, 2.3], cDark: [0.85, 0.9, 0.98] },
+  aa:      { elev: 30, azim: 150, turb: 3.5, rayleigh: 1.0, mie: 0.003, fog: 0x9fb4c6, fogD: 0.00016, water: 0x123c4e, exposure: 0.55, sun: 0xfff6ea, sunI: 3.0, hemi: 0.6, cloud: 0.5, cLit: [2.6, 2.6, 2.6], cDark: [0.9, 1.0, 1.12] },
+  naval:   { elev: 11, azim: 215, turb: 5, rayleigh: 1.4, mie: 0.004, fog: 0x9ea8b0, fogD: 0.0002, water: 0x103748, exposure: 0.55, sun: 0xffe2c0, sunI: 2.8, hemi: 0.5, cloud: 0.45, cLit: [2.6, 2.3, 2.0], cDark: [0.8, 0.82, 0.9] },
+  beach:   { elev: 26, azim: 200, turb: 5, rayleigh: 1.2, mie: 0.004, fog: 0xb4b6b2, fogD: 0.0006, water: 0x133b43, exposure: 0.63, sun: 0xfff0d8, sunI: 3.4, hemi: 0.8, cloud: 0.42, cLit: [2.6, 2.4, 2.1], cDark: [0.85, 0.85, 0.92] },
 };
 
 function makeClouds() {
@@ -63,10 +63,10 @@ export class Env {
     const res = G.quality.waterRes;
     this.water = new Water(new THREE.PlaneGeometry(40000, 40000), {
       textureWidth: res, textureHeight: res, waterNormals: wn, sunDirection: new THREE.Vector3(0, 1, 0),
-      sunColor: 0xffffff, waterColor: 0x082a3a, distortionScale: 3.2, fog: false,
+      sunColor: 0xffffff, waterColor: 0x082a3a, distortionScale: 2.4, fog: false,
     });
     this.water.rotation.x = -Math.PI / 2;
-    this.water.material.uniforms.size.value = 2.2;
+    this.water.material.uniforms.size.value = 3.4;
     scene.add(this.water);
     this.hemi = new THREE.HemisphereLight(0xcfe0ff, 0x30404a, 0.5); scene.add(this.hemi);
     this.dir = new THREE.DirectionalLight(0xffffff, 3);
