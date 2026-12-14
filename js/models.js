@@ -113,6 +113,9 @@ export function makePlane() {
     g.add(mesh(merge([fus, wing, tail, fin]), M.camo));
     const canopy = new THREE.SphereGeometry(0.5, 14, 10); canopy.scale(0.95, 0.85, 2.3); canopy.translate(0, 0.62, 0.7);
     g.add(mesh(canopy, M.glass));
+    const canopyFrame=[]; for(const z of [-.04,.72,1.44]){const frame=new THREE.TorusGeometry(.44,.028,5,20,Math.PI);frame.translate(0,.63,z);canopyFrame.push(frame);}
+    for(const side of [-1,1]){for(let j=0;j<5;j++)canopyFrame.push(box(.22,.035,.15,side*(2.5+j*.48),-.125,.92-j*.085));}
+    g.add(mesh(merge(canopyFrame),M.darkMetal,false));
     const cowl = cyl(0.9, 0.86, 1.0, 18, 0, 0, 3.9, 'z');
     const gear = merge([box(0.15, 0.9, 0.2, 1.6, -0.75, 1.2), box(0.15, 0.9, 0.2, -1.6, -0.75, 1.2)]);
     g.add(mesh(merge([cowl, gear]), M.darkMetal));
@@ -164,6 +167,17 @@ function extrudeUp(shape, h, y0) {
   g.translate(0, y0, 0);
   return g;
 }
+function taperedHull(L,B,layers){
+  const outline=hullShape(L,B).getPoints(18);
+  if(outline[0].distanceTo(outline[outline.length-1])<.001)outline.pop();
+  const pos=[],uv=[],idx=[],n=outline.length;
+  for(let j=0;j<layers.length;j++){
+    const [y,beam,length]=layers[j];
+    for(let i=0;i<=n;i++){const p=outline[i%n];pos.push(p.x*beam,y,p.y*length);uv.push(i/n*8,j/(layers.length-1));}
+  }
+  for(let j=0;j<layers.length-1;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;idx.push(a,b,d,a,d,c);}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();return geo;
+}
 function turretGeo(z, y, scale = 1, twin = true, dir = 1) {
   const s = scale, parts = [cyl(2.4 * s, 2.6 * s, 1.0 * s, 16, 0, y + 0.5 * s, z), box(4.2 * s, 2.2 * s, 5.2 * s, 0, y + 1.9 * s, z)];
   const off = twin ? [-0.7 * s, 0.7 * s] : [0];
@@ -175,11 +189,11 @@ function buildShip(type, enemy) {
   const T = { destroyer: { L: 100, B: 11, F: 5.5, D: 4 }, cruiser: { L: 150, B: 16, F: 7, D: 5.5 }, transport: { L: 85, B: 15, F: 6, D: 4 }, cruiserNoFwd: { L: 150, B: 16, F: 7, D: 5.5 } }[type];
   const { L, B, F, D: draft } = T;
   const greyMat = enemy ? M.enemyGrey : M.shipGrey;
-  const hull = extrudeUp(hullShape(L, B), F + draft, -draft);
-  const boot = extrudeUp(hullShape(L, B, 1.012), draft + 0.7, -draft);
+  const hull = taperedHull(L,B,[[-draft,.60,.90],[-draft*.35,.87,.96],[.72,.99,1],[F,1,1]]);
+  const boot = taperedHull(L,B,[[-draft,.605,.902],[-draft*.35,.875,.962],[.70,1.005,1.002]]);
   g.add(mesh(hull, greyMat));
   g.add(mesh(boot, M.redHull, false));
-  const deck = new THREE.ShapeGeometry(hullShape(L, B, 0.97), 10); deck.rotateX(-Math.PI / 2); deck.rotateY(Math.PI); deck.translate(0, F + 0.05, 0);
+  const deck = new THREE.ShapeGeometry(hullShape(L, B, 1.0), 18); deck.rotateX(-Math.PI / 2); deck.rotateY(Math.PI); deck.translate(0, F + 0.05, 0);
   g.add(mesh(deck, M.deck, false));
   const grey = [], dark = [];
   const f = F;
@@ -393,19 +407,22 @@ export function makeFortress() {
   const main = [box(64, 20, 30, 0, 10, 0), box(54, 6, 24, 0, 23, 2), box(70, 3, 34, 0, 1.5, 0)];
   const towers = [cyl(9, 10.5, 30, 10, -40, 15, 2), cyl(9, 10.5, 30, 10, 40, 15, 2), cyl(10, 9, 3, 10, -40, 31.5, 2), cyl(10, 9, 3, 10, 40, 31.5, 2)];
   const walls = [box(60, 11, 5, -78, 5.5, 8), box(60, 11, 5, 78, 5.5, 8), box(14, 14, 14, -110, 7, 8), box(14, 14, 14, 110, 7, 8)];
-  g.add(mesh(merge([...main, ...towers, ...walls]), M.concrete));
+  const core=mesh(merge(main),M.concrete);core.name='fort-core';g.add(core);
+  for(const [name,parts] of [['tower-left',[towers[0],towers[2]]],['tower-right',[towers[1],towers[3]]],['wall-left',[walls[0],walls[2]]],['wall-right',[walls[1],walls[3]]]]){
+    const part=mesh(merge(parts),M.concrete);part.name=name;g.add(part);
+  }
   const slits = [];
   for (let i = -3; i <= 3; i++) slits.push(box(5, 1.4, 0.6, i * 8.5, 13, -15.1));
   for (const x of [-40, 40]) for (let a = 0; a < 3; a++) slits.push(box(3.5, 1.2, 0.6, x + (a - 1) * 4.5, 22, -8.2));
   slits.push(box(18, 8, 0.6, 0, 4.5, -15.1));
-  g.add(mesh(merge(slits), M.slit, false));
+  const ports=mesh(merge(slits),M.slit,false);ports.name='fort-ports';g.add(ports);
   const casemate = new THREE.Group(); casemate.position.set(0, 26, -4); casemate.name = 'casemate';
   casemate.add(mesh(merge([box(16, 6, 14, 0, 3, 0), cyl(7.5, 8, 2, 16, 0, 0.5, 0)]), M.concrete));
   const bigGun = mesh(merge([cyl(0.9, 1.25, 20, 14, 0, 3, -16, 'z'), cyl(1.4, 1.4, 1.2, 14, 0, 3, -26, 'z')]), M.gunMetal);
   bigGun.name = 'bigGun'; casemate.add(bigGun);
   g.add(casemate);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(26, 6.5), M.sign); sign.position.set(0, 18.2, -15.15); sign.rotation.y = Math.PI; g.add(sign);
-  const pole = mesh(cyl(0.2, 0.25, 16, 6, 40, 41, 2), M.darkMetal); g.add(pole);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(26, 6.5), M.sign); sign.name='fort-sign'; sign.position.set(0, 18.2, -15.15); sign.rotation.y = Math.PI; g.add(sign);
+  const pole = mesh(cyl(0.2, 0.25, 16, 6, 40, 41, 2), M.darkMetal); pole.name='flagpole'; g.add(pole);
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(7, 4.5, 10, 4), M.flag); flag.position.set(43.6, 46.5, 2); flag.name = 'flag'; g.add(flag);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
