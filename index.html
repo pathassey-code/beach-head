@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<title>Beach Head 2026</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.0">
+<title>Beach Head 2026 — V3</title>
+<link rel="stylesheet" href="css/style.css?v=3">
 <script type="importmap">{"imports": {"three": "./vendor/three/three.module.js?v=1.1.0", "three/addons/BufferGeometryUtils.js": "./vendor/three/addons/BufferGeometryUtils.js?v=1.1.0", "three/addons/Sky.js": "./vendor/three/addons/Sky.js?v=1.1.0", "three/addons/Water.js": "./vendor/three/addons/Water.js?v=1.1.0", "three/addons/postprocessing/EffectComposer.js": "./vendor/three/addons/postprocessing/EffectComposer.js?v=1.1.0", "three/addons/postprocessing/MaskPass.js": "./vendor/three/addons/postprocessing/MaskPass.js?v=1.1.0", "three/addons/postprocessing/OutputPass.js": "./vendor/three/addons/postprocessing/OutputPass.js?v=1.1.0", "three/addons/postprocessing/Pass.js": "./vendor/three/addons/postprocessing/Pass.js?v=1.1.0", "three/addons/postprocessing/RenderPass.js": "./vendor/three/addons/postprocessing/RenderPass.js?v=1.1.0", "three/addons/postprocessing/ShaderPass.js": "./vendor/three/addons/postprocessing/ShaderPass.js?v=1.1.0", "three/addons/postprocessing/UnrealBloomPass.js": "./vendor/three/addons/postprocessing/UnrealBloomPass.js?v=1.1.0", "three/addons/shaders/CopyShader.js": "./vendor/three/addons/shaders/CopyShader.js?v=1.1.0", "three/addons/shaders/LuminosityHighPassShader.js": "./vendor/three/addons/shaders/LuminosityHighPassShader.js?v=1.1.0", "three/addons/shaders/OutputShader.js": "./vendor/three/addons/shaders/OutputShader.js?v=1.1.0"}}</script>
 </head>
 <body>
@@ -44,8 +44,7 @@
   <div class="row" id="stageSelect"><span>PRACTICE:</span><button data-s="0">1 PASSAGE</button><button data-s="1">2 AIR RAID</button><button data-s="2">3 FLEET</button><button data-s="3">4 BEACH</button></div>
   <div class="hi">HIGH SCORE <b id="hiScore">0</b></div>
   <div class="foot">Touch: left thumb = stick · right thumb = fire &nbsp;|&nbsp; Desktop: WASD/arrows + Space, click to lock mouse aim</div>
-  <button id="soundBtn" class="corner">SOUND ON</button>
-  <button id="invertBtn" class="corner corner2">INVERT UP/DOWN (CLASSIC 1983): OFF</button>
+  <div class="audioOptions"><button id="soundBtn">SOUND ON</button><button id="musicBtn">MUSIC ON</button><button id="invertBtn">INVERT Y: OFF</button></div><div class="buildTag">V3 · CINEMATIC EDITION</div>
 </div>
 <div id="card" class="overlay hidden">
   <div class="panel">
@@ -58,12 +57,12 @@
 </div>
 <div id="pause" class="overlay hidden">
   <div class="panel"><h2>PAUSED</h2>
-    <button id="resumeBtn">RESUME</button><button id="soundBtn2">SOUND</button><button id="invertBtn2">INVERT UP/DOWN (CLASSIC 1983): OFF</button><button id="quitBtn">QUIT TO TITLE</button>
+    <button id="resumeBtn">RESUME</button><button id="soundBtn2">SOUND</button><button id="musicBtn2">MUSIC</button><button id="invertBtn2">INVERT Y: OFF</button><button id="quitBtn">QUIT TO TITLE</button>
   </div>
 </div>
 <div id="rotate"><div class="phone"></div><p>Turn your phone sideways<br><small>Beach Head plays in landscape</small></p></div>
 <div id="loading"><div class="logo"><h1>BEACH HEAD</h1></div><p id="loadMsg">LOADING…</p></div>
 <div id="fade"></div>
-<script type="module" src="js/main.js?v=1.1.0"></script>
+<script type="module" src="js/main.js?v=3"></script>
 </body>
 </html>
